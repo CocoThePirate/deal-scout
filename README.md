@@ -100,6 +100,10 @@ deal-scout ui                                # dashboard at http://localhost:345
 > (`BESTBUY_API_KEY`, `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET`). Official APIs are far more reliable than scraping
 > (see [Responsible use & reality check](#responsible-use--reality-check)). For stores without an API, pin product
 > pages with `deal-scout track add` (see [Tracked product pages](#tracked-product-pages)).
+>
+> **Heads-up:** Best Buy's developer sign-up rejects free email providers (Gmail, Outlook, …) and `.edu`
+> addresses, so you'll need an address on a domain you own. eBay accepts any email, but a new developer account
+> can take about a day before you can sign in and create a production keyset.
 
 ## CLI
 
@@ -243,7 +247,7 @@ available in the workflow — the Best Buy and eBay API keys matter most here.
 | Variable | Purpose |
 | --- | --- |
 | `DEAL_SCOUT_DB` | Database path (default `~/.deal-scout/deal-scout.db`) |
-| `BESTBUY_API_KEY` | Use Best Buy's official Products API ([free key](https://developer.bestbuy.com)) |
+| `BESTBUY_API_KEY` | Use Best Buy's official Products API ([free key](https://developer.bestbuy.com); sign-up requires a non-free, non-`.edu` email) |
 | `EBAY_CLIENT_ID` / `EBAY_CLIENT_SECRET` | Enable eBay via the official Browse API ([free keyset](https://developer.ebay.com)); Buy-It-Now only, sellers under 97% positive feedback skipped, shipping included in the price |
 | `REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` | Use Reddit's official OAuth API (create a "script" app) |
 | `DEAL_SCOUT_SUBREDDITS` | Subreddits to search, `+`-separated (default `buildapcsales+deals`) |
