@@ -168,7 +168,10 @@ button.small { padding: 4px 10px; font-size: 13px; border-radius: 8px; }
 .off { color: var(--great); font-weight: 700; font-size: 14px; }
 .note { font-size: 13px; color: var(--muted); }
 .pills { display: flex; gap: 6px; flex-wrap: wrap; }
-.pill { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
+.pill {
+  font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted);
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 .pill.good { background: var(--great-bg); color: var(--great); }
 .pill.bad { background: var(--bad-bg); color: var(--bad); }
 .pill.promo { background: var(--code-bg); color: var(--text); }

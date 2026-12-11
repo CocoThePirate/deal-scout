@@ -9,6 +9,11 @@ price is actually good — compared with MSRP and with the price history it keep
 Use it from the terminal, in a local web dashboard, or on a daily GitHub Actions schedule with push
 notifications.
 
+<p align="center">
+  <img src="docs/dashboard.png" alt="deal-scout web dashboard comparing Sony WH-1000XM5 prices across eight stores, with a Great Deal verdict, promo code and per-store offer cards" width="100%">
+</p>
+<p align="center"><sub>The local dashboard (<code>deal-scout --demo ui</code>, bundled demo data) — and the same search in the terminal:</sub></p>
+
 ```text
 $ deal-scout search "Sony WH-1000XM5"
 
@@ -138,6 +143,8 @@ deal-scout --demo ui     # try it offline with fixture data + seeded history
   community deals and a "filtered out" drawer explaining every rejection.
 - **Watchlist** — add items with target price and ntfy topic, run "Check all now" (dry-run by default), remove.
 - **History** — daily-best price chart (SVG, hover tooltips, target line), 90-day low/median, promo codes seen.
+- **Shareable links** — searches update the URL, so `http://localhost:3456/?q=Sony+WH-1000XM5` reruns that search
+  (add `&condition=any` to include open-box/refurbished).
 
 The server binds to `127.0.0.1`, rejects unexpected `Host` headers (DNS-rebinding), refuses API calls that other
 sites trigger (`Sec-Fetch-Site`), requires same-origin JSON for writes (CSRF), serves a strict

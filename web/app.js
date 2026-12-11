@@ -130,6 +130,9 @@ function updateChip(report) {
 
 function runSearch(query) {
   if (currentSource) currentSource.close();
+  const link = new URLSearchParams({ q: query });
+  if ($('#condition').value === 'any') link.set('condition', 'any');
+  history.replaceState(null, '', `?${link}${location.hash}`);
   const btn = $('#search-btn');
   btn.disabled = true;
   btn.replaceChildren(h('span', { class: 'spinner' }), ' Searching…');
@@ -210,7 +213,7 @@ function offerCard(l, isBest) {
   if (l.inStock === true) pills.push(h('span', { class: 'pill good' }, 'In stock'));
   else if (l.inStock === false) pills.push(h('span', { class: 'pill bad' }, 'Sold out'));
   if (COND[l.condition]) pills.push(h('span', { class: 'pill' }, COND[l.condition]));
-  for (const p of l.promos.slice(0, 3)) pills.push(h('span', { class: 'pill promo', title: p }, p.length > 40 ? `${p.slice(0, 39)}…` : p));
+  for (const p of l.promos.slice(0, 3)) pills.push(h('span', { class: 'pill promo', title: p }, p)); // CSS ellipsis keeps it on one line
 
   return h(
     'article',
@@ -552,3 +555,11 @@ function renderChart(container, daily, target) {
 loadMeta();
 const initial = location.hash.replace('#', '');
 if (['watchlist', 'history'].includes(initial)) showTab(initial);
+// Shareable links: /?q=Sony+WH-1000XM5&condition=any runs that search on load.
+const linkParams = new URLSearchParams(location.search);
+const linkQuery = (linkParams.get('q') || '').trim().slice(0, 200);
+if (linkQuery && !['watchlist', 'history'].includes(initial)) {
+  if (linkParams.get('condition') === 'any') $('#condition').value = 'any';
+  $('#q').value = linkQuery;
+  runSearch(linkQuery);
+}
