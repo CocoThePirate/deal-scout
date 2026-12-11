@@ -9,6 +9,8 @@ import { seedDemoHistory } from './demo.js';
 import { DealScout } from './scout.js';
 
 export interface RuntimeOptions {
+  /** Show the browser window used for bot-walled pages. */
+  browser?: boolean;
   db?: string;
   /** Serve saved fixture snapshots instead of hitting the network. */
   demo?: boolean;
@@ -59,6 +61,7 @@ export function createScout(opts: RuntimeOptions = {}): DealScout {
     userAgent: baseEnv.DEAL_SCOUT_USER_AGENT || undefined,
     minIntervalMs: baseEnv.DEAL_SCOUT_MIN_INTERVAL_MS ? Number(baseEnv.DEAL_SCOUT_MIN_INTERVAL_MS) : undefined,
     logger,
+    browserTimeoutMs: baseEnv.DEAL_SCOUT_BROWSER_TIMEOUT_MS ? Number(baseEnv.DEAL_SCOUT_BROWSER_TIMEOUT_MS) : undefined,
   });
   return new DealScout({ db, http, env: baseEnv });
 }

@@ -1,15 +1,16 @@
 import { createHash } from 'node:crypto';
+import { CookieJar } from 'tough-cookie';
+import { Impit } from 'impit';
 import { MemoryCache, type ResponseCache } from './cache.js';
 import { BlockedError, HttpError, RobotsDisallowedError } from './errors.js';
 import { RobotsGuard } from './robots.js';
 import { HostThrottle, realSleep } from './throttle.js';
-import { UserAgentPool } from './userAgents.js';
+import { browserFetch, type BrowserResult } from './browser.js';
 import { silentLogger, type Logger } from '../util/logger.js';
 
 /**
  * `page`/`feed` requests are scraping-style and are gated by robots.txt.
- * `api` requests go to documented, authenticated APIs (Best Buy, Reddit OAuth) whose
- * terms govern access instead.
+ * `api` requests go to documented, authenticated APIs whose terms govern access instead.
  */
 export type RequestKind = 'page' | 'feed' | 'api';
 
@@ -18,9 +19,7 @@ export interface RequestOptions {
   method?: 'GET' | 'POST';
   headers?: Record<string, string>;
   body?: string;
-  /** Override cache TTL for this request. 0 disables caching of the response. */
   cacheTtlMs?: number;
-  /** Skip reading from cache (still writes the fresh response). */
   fresh?: boolean;
 }
 
@@ -31,29 +30,30 @@ export interface HttpResponse {
   fromCache: boolean;
 }
 
+export type BrowserTransport = (url: string, opts: { timeoutMs: number }) => Promise<BrowserResult>;
+
 export interface HttpClientOptions {
+  /** Tier 1 transport. Defaults to impit impersonating Chrome's TLS/HTTP2 fingerprint. */
   fetchImpl?: typeof fetch;
+  /** Tier 2 transport. Defaults to patchright. */
+  browserFetch?: BrowserTransport;
+  /** Disable tier 2 (tier 1 only). Default true. */
+  escalate?: boolean;
+  browserTimeoutMs?: number;
   cache?: ResponseCache;
-  /** Default 30 minutes. */
   cacheTtlMs?: number;
-  /** Minimum spacing between requests to one host. Default 2500ms. */
   minIntervalMs?: number;
   jitterMs?: number;
   throttle?: HostThrottle;
-  /** Retries for 429/5xx/network errors. Default 2. */
   maxRetries?: number;
-  /** Base for exponential backoff. Default 1000ms. */
   backoffMs?: number;
-  /** Never wait longer than this for a Retry-After. Default 30s. */
   maxRetryAfterMs?: number;
   timeoutMs?: number;
-  /** Abort responses larger than this. Default 10 MB (big retail pages are ~2 MB). */
   maxBodyBytes?: number;
   respectRobots?: boolean;
   robotsToken?: string;
-  /** Fixed user-agent (disables rotation). */
+  /** Fixed UA. Overrides the impersonated one, which breaks UA/TLS consistency. */
   userAgent?: string;
-  /** Always bypass cache reads (e.g. `--fresh`). */
   fresh?: boolean;
   sleep?: (ms: number) => Promise<void>;
   random?: () => number;
@@ -63,7 +63,6 @@ export interface HttpClientOptions {
 interface BlockSignature {
   re: RegExp;
   reason: string;
-  /** Only trust this signature on small bodies (real product pages are large). */
   smallOnly?: boolean;
 }
 
@@ -79,11 +78,19 @@ const BLOCK_SIGNATURES: BlockSignature[] = [
 
 const SMALL_BODY = 60_000;
 
-/** Returns a human readable reason when the response is a bot-wall/challenge page. */
+function hasProductData(body: string): boolean {
+  return /"@type"\s*:\s*"(Product|Offer)"/i.test(body) || /itemprop="price"/i.test(body);
+}
+
+/** Returns a reason when the response is a bot-wall page. */
 export function detectBlock(status: number, body: string): string | null {
+  // A 200 with product markup is the page we wanted; a footer captcha widget is not a wall.
+  const content = status === 200 && body.length > 2_000 && hasProductData(body);
   for (const sig of BLOCK_SIGNATURES) {
     if (sig.smallOnly && body.length > SMALL_BODY) continue;
-    if (sig.re.test(body)) return sig.reason;
+    if (!sig.re.test(body)) continue;
+    if (content && sig.reason === 'captcha') continue;
+    return sig.reason;
   }
   if (status === 403) return 'HTTP 403 (access denied)';
   return null;
@@ -91,7 +98,6 @@ export function detectBlock(status: number, body: string): string | null {
 
 const SENSITIVE_PARAMS = /^(api[_-]?key|key|token|access_token|client_secret|secret)$/i;
 
-/** Remove credentials from URLs before they are logged or stored. */
 export function redactUrl(url: string): string {
   try {
     const u = new URL(url);
@@ -119,39 +125,37 @@ const ACCEPT: Record<RequestKind, string> = {
 };
 
 /**
- * A polite HTTP client: per-host throttling, retry with exponential backoff (honouring
- * Retry-After), response caching, robots.txt enforcement and bot-wall detection.
+ * Polite HTTP client: per-host throttling, retry with backoff (honouring Retry-After),
+ * caching, robots.txt enforcement, and a two-tier transport.
+ *
+ * Tier 1 impersonates a Chrome TLS/HTTP2 handshake (impit) and keeps a cookie jar so
+ * cf_clearance survives between requests. Tier 2 is a real browser, reached only when
+ * tier 1 gets a challenge page. BlockedError is raised only after both fail.
  */
 export class HttpClient {
   private readonly fetchImpl: typeof fetch;
   readonly cache: ResponseCache;
   private readonly throttle: HostThrottle;
-  private readonly agents: UserAgentPool;
   private readonly robots: RobotsGuard;
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly random: () => number;
   private readonly logger: Logger;
   readonly respectRobots: boolean;
+  private readonly escalate: boolean;
+  private readonly browserFetch: BrowserTransport;
+  private readonly userAgent?: string;
+  private readonly jar = new CookieJar();
+  private readonly impit: Impit;
   private readonly opts: Required<
-    Pick<HttpClientOptions, 'cacheTtlMs' | 'maxRetries' | 'backoffMs' | 'maxRetryAfterMs' | 'timeoutMs' | 'fresh' | 'maxBodyBytes'>
+    Pick<
+      HttpClientOptions,
+      'cacheTtlMs' | 'maxRetries' | 'backoffMs' | 'maxRetryAfterMs' | 'timeoutMs' | 'fresh' | 'maxBodyBytes' | 'browserTimeoutMs'
+    >
   >;
 
   constructor(options: HttpClientOptions = {}) {
-    this.fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
-    this.cache = options.cache ?? new MemoryCache();
     this.sleep = options.sleep ?? realSleep;
     this.random = options.random ?? Math.random;
-    this.throttle =
-      options.throttle ??
-      new HostThrottle({
-        minIntervalMs: options.minIntervalMs ?? 2500,
-        jitterMs: options.jitterMs ?? 750,
-        sleep: this.sleep,
-        random: this.random,
-      });
-    this.agents = new UserAgentPool(undefined, options.userAgent);
-    this.logger = options.logger ?? silentLogger;
-    this.respectRobots = options.respectRobots ?? true;
     this.opts = {
       cacheTtlMs: options.cacheTtlMs ?? 30 * 60 * 1000,
       maxRetries: options.maxRetries ?? 2,
@@ -160,14 +164,36 @@ export class HttpClient {
       timeoutMs: options.timeoutMs ?? 15_000,
       maxBodyBytes: options.maxBodyBytes ?? 10 * 1024 * 1024,
       fresh: options.fresh ?? false,
+      browserTimeoutMs: options.browserTimeoutMs ?? 45_000,
     };
+    this.impit = new Impit({
+      browser: 'chrome142',
+      cookieJar: this.jar as never,
+      followRedirects: true,
+      timeout: this.opts.timeoutMs,
+    });
+    this.fetchImpl =
+      options.fetchImpl ?? ((input: any, init?: any) => this.impit.fetch(String(input), init) as unknown as Promise<Response>);
+    this.cache = options.cache ?? new MemoryCache();
+    this.throttle =
+      options.throttle ??
+      new HostThrottle({
+        minIntervalMs: options.minIntervalMs ?? 2500,
+        jitterMs: options.jitterMs ?? 750,
+        sleep: this.sleep,
+        random: this.random,
+      });
+    this.logger = options.logger ?? silentLogger;
+    this.respectRobots = options.respectRobots ?? true;
+    this.escalate = options.escalate ?? true;
+    this.browserFetch = options.browserFetch ?? browserFetch;
+    this.userAgent = options.userAgent;
     this.robots = new RobotsGuard(
       (url) => this.rawFetch(url, { kind: 'page' }).then((r) => ({ status: r.status, body: r.body })),
       options.robotsToken ?? 'deal-scout',
     );
   }
 
-  /** Whether a scraping request to `url` is permitted by robots.txt. */
   async robotsCheck(url: string) {
     return this.robots.check(url);
   }
@@ -176,25 +202,53 @@ export class HttpClient {
     return createHash('sha256').update(`${method} ${url} ${body ?? ''}`).digest('hex');
   }
 
-  private async rawFetch(url: string, opts: RequestOptions): Promise<{ status: number; body: string; headers: Headers }> {
-    const kind = opts.kind ?? 'page';
-    const host = new URL(url).host;
-    await this.throttle.acquire(host);
+  private headersFor(kind: RequestKind, extra?: Record<string, string>): Record<string, string> {
     const headers: Record<string, string> = {
-      'user-agent': this.agents.next(),
       accept: ACCEPT[kind],
       'accept-language': 'en-US,en;q=0.9',
-      ...lowerKeys(opts.headers ?? {}),
+      ...lowerKeys(extra ?? {}),
     };
+    // Only send a UA when fixed; otherwise impit supplies one matching its fingerprint.
+    if (this.userAgent) headers['user-agent'] = this.userAgent;
+    return headers;
+  }
+
+  private async rawFetch(url: string, opts: RequestOptions): Promise<{ status: number; body: string; headers: Headers }> {
+    const kind = opts.kind ?? 'page';
+    await this.throttle.acquire(new URL(url).host);
     const res = await this.fetchImpl(url, {
       method: opts.method ?? 'GET',
-      headers,
+      headers: this.headersFor(kind, opts.headers),
       body: opts.body,
       redirect: 'follow',
       signal: AbortSignal.timeout(this.opts.timeoutMs),
     });
     const body = await readCapped(res, this.opts.maxBodyBytes, url);
     return { status: res.status, body, headers: res.headers };
+  }
+
+  /** Tier 2. Null when unavailable, errored, or still walled. Cookies go into the jar. */
+  private async tryBrowser(url: string, safeUrl: string): Promise<{ status: number; body: string } | null> {
+    if (!this.escalate) return null;
+    await this.throttle.acquire(new URL(url).host);
+    this.logger.debug(`escalating to browser ${safeUrl}`);
+    try {
+      const res = await this.browserFetch(url, { timeoutMs: this.opts.browserTimeoutMs });
+      for (const c of res.cookies) {
+        const cookie = `${c.name}=${c.value}; Domain=${c.domain}; Path=${c.path}${c.secure ? '; Secure' : ''}${
+          c.expires > 0 ? `; Expires=${new Date(c.expires * 1000).toUTCString()}` : ''
+        }`;
+        await this.jar.setCookie(cookie, `https://${new URL(url).host}`).catch(() => undefined);
+      }
+      if (detectBlock(res.status, res.body)) {
+        this.logger.debug(`browser tier still blocked ${safeUrl}`);
+        return null;
+      }
+      return { status: res.status, body: res.body };
+    } catch (err) {
+      this.logger.debug(`browser tier failed ${safeUrl}: ${err instanceof Error ? err.message : String(err)}`);
+      return null;
+    }
   }
 
   async request(url: string, opts: RequestOptions = {}): Promise<HttpResponse> {
@@ -237,7 +291,15 @@ export class HttpClient {
       }
 
       const blocked = kind === 'api' ? null : detectBlock(status, body);
-      if (blocked) throw new BlockedError(safeUrl, blocked);
+      if (blocked) {
+        // Once per request, outside the retry loop: a browser attempt is expensive.
+        const cleared = await this.tryBrowser(url, safeUrl);
+        if (cleared) {
+          if (ttl > 0) this.cache.set(key, { url: safeUrl, status: cleared.status, body: cleared.body, fetchedAt: Date.now() }, ttl);
+          return { url: safeUrl, status: cleared.status, body: cleared.body, fromCache: false };
+        }
+        throw new BlockedError(safeUrl, blocked);
+      }
 
       const retryable = status === 429 || status === 500 || status === 502 || status === 503 || status === 504;
       if (retryable && attempt < this.opts.maxRetries) {
@@ -276,7 +338,6 @@ export class HttpClient {
   }
 }
 
-/** Read a response body as text, refusing to buffer more than `limit` bytes. */
 async function readCapped(res: Response, limit: number, url: string): Promise<string> {
   const declared = Number(res.headers.get('content-length'));
   if (Number.isFinite(declared) && declared > limit) {

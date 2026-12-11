@@ -23,6 +23,7 @@ import { normalizeTrackedUrl } from './util/url.js';
 import { startServer } from './web/server.js';
 
 interface GlobalOpts {
+  browserHeaded?: boolean;
   db?: string;
   demo?: boolean;
   ignoreRobots?: boolean;
@@ -56,6 +57,7 @@ function parseTopic(value: string): string {
 
 function runtime(cmd: Command): RuntimeOptions {
   const g = cmd.optsWithGlobals<GlobalOpts>();
+  if (g.browserHeaded) process.env.DEAL_SCOUT_BROWSER_HEADED = '1';
   return { db: g.db, demo: g.demo, ignoreRobots: g.ignoreRobots, fresh: g.fresh, verbose: g.verbose };
 }
 
@@ -92,6 +94,7 @@ program
   .option('--db <path>', 'SQLite database path (default: $DEAL_SCOUT_DB or ~/.deal-scout/deal-scout.db)')
   .option('--demo', 'offline demo mode: answer every request from bundled fixture snapshots')
   .option('--ignore-robots', 'do not enforce robots.txt (you are responsible for complying with site terms)')
+  .option('--browser-headed', 'show the Chrome window used for bot-walled pages so you can clear challenges')
   .option('--fresh', 'bypass the HTTP response cache')
   .option('-v, --verbose', 'log requests and cache hits to stderr')
   .option('--no-color', 'disable colours');
