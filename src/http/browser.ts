@@ -4,9 +4,11 @@ import { homedir } from 'node:os';
 
 /**
  * Tier 2: real Chromium via patchright. Only reached when tier 1 gets a challenge page
- * back, so the 2-4s cost is paid rarely. Optional peer: npm i -D patchright
- * && npx patchright install chromium. Headful by default; DEAL_SCOUT_BROWSER_HEADLESS=1
- * to force headless. The persistent profile is what keeps cf_clearance alive across runs.
+ * back, so the 2-4s cost is paid rarely. patchright is already a devDependency; the browser
+ * itself needs a one-time `npx patchright install chromium` (without it this tier fails and
+ * the page is reported as blocked). Headless by default; DEAL_SCOUT_BROWSER_HEADED=1 (which
+ * the --browser-headed CLI flag sets) shows the window so a challenge can be cleared by hand.
+ * The persistent profile is what keeps cf_clearance alive across runs.
  */
 
 export interface BrowserCookie {
