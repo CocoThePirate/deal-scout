@@ -44,7 +44,7 @@ describe('web dashboard server', () => {
 
   it('exposes metadata', async () => {
     const meta = await (await fetch(`${base}/api/meta`)).json();
-    expect(meta.stores).toHaveLength(8);
+    expect(meta.stores).toHaveLength(9);
     expect(meta.dealSources.map((d: { id: string }) => d.id)).toEqual(['slickdeals', 'reddit']);
   });
 

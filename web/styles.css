@@ -84,10 +84,11 @@ main { flex: 1; width: 100%; max-width: 1240px; margin: 0 auto; padding: 24px; }
 .panel[hidden] { display: none; }
 
 /* ---------- forms */
-input, select {
+input, select, textarea {
   background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; min-width: 0;
 }
-input:focus, select:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+textarea { font: inherit; color: inherit; resize: vertical; }
+input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 button {
   border: 1px solid var(--border); background: var(--surface); border-radius: 10px; padding: 10px 14px; cursor: pointer; font-weight: 500;
 }
@@ -103,6 +104,14 @@ button.small { padding: 4px 10px; font-size: 13px; border-radius: 8px; }
 .watch-form input[name="query"] { flex: 2 1 240px; }
 .watch-form input[name="targetPrice"] { flex: 0 1 130px; }
 .watch-form input[name="ntfyTopic"] { flex: 1 1 180px; }
+.watch-form textarea { flex: 1 1 100%; }
+.pill.tracked { background: var(--surface-2); color: var(--accent); }
+tr.pages-row td { background: var(--surface-2); }
+.pages { display: flex; flex-direction: column; gap: 8px; }
+.page-item { display: flex; gap: 10px; align-items: center; font-size: 13px; min-width: 0; }
+.page-item a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page-add { display: flex; gap: 8px; }
+.page-add input { flex: 1; }
 .toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 16px 0; }
 
 /* ---------- empty state */

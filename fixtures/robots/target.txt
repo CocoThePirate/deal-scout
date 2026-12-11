@@ -1,0 +1,4 @@
+# Excerpt modelled on www.target.com/robots.txt
+User-agent: *
+Disallow: /s?
+Disallow: /cart

@@ -1,0 +1,73 @@
+{
+  "href": "https://api.ebay.com/buy/browse/v1/item_summary/search?q=Sony+WH-1000XM5&limit=25",
+  "total": 6,
+  "limit": 25,
+  "offset": 0,
+  "itemSummaries": [
+    {
+      "itemId": "v1|256001112233|0",
+      "title": "Sony WH-1000XM5 Wireless Noise Canceling Headphones - Black - Brand New Sealed",
+      "price": { "value": "289.00", "currency": "USD" },
+      "marketingPrice": { "originalPrice": { "value": "399.99", "currency": "USD" }, "discountPercentage": "28" },
+      "condition": "New",
+      "conditionId": "1000",
+      "itemWebUrl": "https://www.ebay.com/itm/256001112233",
+      "image": { "imageUrl": "https://i.ebayimg.com/images/g/fixture/s-l225.jpg" },
+      "seller": { "username": "audio_outlet_usa", "feedbackPercentage": "99.6", "feedbackScore": 48210 },
+      "buyingOptions": ["FIXED_PRICE", "BEST_OFFER"],
+      "shippingOptions": [{ "shippingCostType": "FIXED", "shippingCost": { "value": "5.99", "currency": "USD" } }]
+    },
+    {
+      "itemId": "v1|256001112234|0",
+      "title": "Sony WH-1000XM5 Headphones Black - Auction",
+      "price": { "value": "150.00", "currency": "USD" },
+      "condition": "New",
+      "conditionId": "1000",
+      "itemWebUrl": "https://www.ebay.com/itm/256001112234",
+      "seller": { "username": "someone", "feedbackPercentage": "100.0", "feedbackScore": 900 },
+      "buyingOptions": ["AUCTION"]
+    },
+    {
+      "itemId": "v1|256001112235|0",
+      "title": "Sony WH-1000XM5 Wireless Noise Canceling Headphones Black NEW",
+      "price": { "value": "239.00", "currency": "USD" },
+      "condition": "New",
+      "conditionId": "1000",
+      "itemWebUrl": "https://www.ebay.com/itm/256001112235",
+      "seller": { "username": "new_seller_2026", "feedbackPercentage": "88.0", "feedbackScore": 12 },
+      "buyingOptions": ["FIXED_PRICE"],
+      "shippingOptions": [{ "shippingCostType": "FIXED", "shippingCost": { "value": "0.00", "currency": "USD" } }]
+    },
+    {
+      "itemId": "v1|256001112236|0",
+      "title": "Sony WH-1000XM5 Wireless Headphones - Open Box, Excellent",
+      "price": { "value": "249.00", "currency": "USD" },
+      "condition": "Open box",
+      "conditionId": "1500",
+      "itemWebUrl": "https://www.ebay.com/itm/256001112236",
+      "seller": { "username": "audio_outlet_usa", "feedbackPercentage": "99.6", "feedbackScore": 48210 },
+      "buyingOptions": ["FIXED_PRICE"],
+      "shippingOptions": [{ "shippingCostType": "FIXED", "shippingCost": { "value": "0.00", "currency": "USD" } }]
+    },
+    {
+      "itemId": "v1|256001112237|0",
+      "title": "Replacement Ear Pads Cushions for Sony WH-1000XM5 Headphones",
+      "price": { "value": "9.99", "currency": "USD" },
+      "condition": "New",
+      "conditionId": "1000",
+      "itemWebUrl": "https://www.ebay.com/itm/256001112237",
+      "seller": { "username": "parts_depot", "feedbackPercentage": "99.1", "feedbackScore": 3100 },
+      "buyingOptions": ["FIXED_PRICE"]
+    },
+    {
+      "itemId": "v1|256001112238|0",
+      "title": "Sony WH-1000XM5 Wireless Headphones Silver - Used, Good",
+      "price": { "value": "199.00", "currency": "USD" },
+      "condition": "Used",
+      "conditionId": "3000",
+      "itemWebUrl": "https://www.ebay.com/itm/256001112238",
+      "seller": { "username": "gadget_resale", "feedbackPercentage": "99.9", "feedbackScore": 2200 },
+      "buyingOptions": ["FIXED_PRICE"]
+    }
+  ]
+}

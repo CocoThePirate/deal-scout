@@ -1,7 +1,11 @@
 {
-  "$comment": "Items checked by .github/workflows/price-watch.yml. Edit freely; 'condition' is 'new' (default) or 'any'.",
+  "$comment": "Items checked by .github/workflows/price-watch.yml. 'condition' is 'new' (default) or 'any'. 'urls' pins exact product pages (checked even where a store disallows automated search).",
   "items": [
-    { "query": "Sony WH-1000XM5", "target": 279 },
+    {
+      "query": "Sony WH-1000XM5",
+      "target": 279,
+      "urls": ["https://www.walmart.com/ip/Sony-WH-1000XM5-The-Best-Wireless-Noise-Canceling-Headphones-Black/386006068"]
+    },
     { "query": "Keychron Q1 Pro", "target": 165 }
   ]
 }

@@ -23,7 +23,7 @@ function fakeResult(overrides: Partial<SearchResult> = {}): SearchResult {
     query: 'Sony WH-1000XM5', queryKey: 'sony wh-1000xm5', searchedAt: FIXED_NOW.toISOString(), listings: [best], rejected: [], best,
     assessment: { verdict: 'great', score: 90, confidence: 'medium', reasons: [], msrp: 399.99, history: { low: null, median: null, samples: 0, windowDays: 90 } },
     deals: [], promoCodes: [{ code: 'SONYXM5DEAL', source: 'Newegg', url: 'https://newegg.test/1', context: '' }], newPromoCodes: [],
-    stores: [], dealSources: [], ...overrides,
+    stores: [], dealSources: [], tracked: [], ...overrides,
   };
 }
 

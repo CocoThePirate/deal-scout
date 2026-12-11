@@ -1,22 +1,114 @@
 [
-  { "match": "api\\.bestbuy\\.com/v1/products\\(search=keychron", "file": "stores/bestbuy/api-keychron-q1-pro.json" },
-  { "match": "api\\.bestbuy\\.com/v1/products\\(search=sony", "file": "stores/bestbuy/api-sony-wh-1000xm5.json" },
-  { "match": "api\\.bestbuy\\.com/v1/products", "file": "stores/bestbuy/api-empty.json" },
-  { "match": "bestbuy\\.com/site/searchpage\\.jsp\\?st=sony", "file": "stores/bestbuy/search-sony-wh-1000xm5.html" },
-  { "match": "amazon\\.com/s\\?k=keychron", "file": "stores/amazon/search-keychron-q1-pro.html" },
-  { "match": "amazon\\.com/s\\?k=sony", "file": "stores/amazon/search-sony-wh-1000xm5.html" },
-  { "match": "target\\.com/s\\?searchTerm=sony", "file": "stores/target/search-sony-wh-1000xm5.html" },
-  { "match": "walmart\\.com/search\\?q=sony", "file": "stores/walmart/search-sony-wh-1000xm5.html" },
-  { "match": "newegg\\.com/p/pl\\?d=keychron", "file": "stores/newegg/search-keychron-q1-pro.html" },
-  { "match": "newegg\\.com/p/pl\\?d=sony", "file": "stores/newegg/search-sony-wh-1000xm5.html" },
-  { "match": "newegg\\.com/p/N82E16826", "file": "stores/newegg/product-sony-wh-1000xm5.html" },
-  { "match": "bhphotovideo\\.com/c/search\\?q=sony", "file": "stores/bhphoto/search-sony-wh-1000xm5.html" },
-  { "match": "microcenter\\.com/search/search_results\\.aspx\\?Ntt=sony", "file": "stores/microcenter/search-sony-wh-1000xm5.html" },
-  { "match": "rei\\.com/search\\?q=", "file": "stores/rei/search-sony-wh-1000xm5.html" },
-  { "match": "slickdeals\\.net/newsearch\\.php.*q=sony", "file": "deals/slickdeals/search-sony-wh-1000xm5.xml" },
-  { "match": "slickdeals\\.net/newsearch\\.php", "file": "deals/slickdeals/empty.xml" },
-  { "match": "reddit\\.com/r/[^/]+/search(\\.json)?\\?q=keychron", "file": "deals/reddit/search-keychron-q1-pro.json" },
-  { "match": "reddit\\.com/r/[^/]+/search(\\.json)?\\?q=sony", "file": "deals/reddit/search-sony-wh-1000xm5.json" },
-  { "match": "reddit\\.com/r/[^/]+/search(\\.json)?\\?", "file": "deals/reddit/empty.json" },
-  { "match": "(amazon|target|walmart|newegg|bhphotovideo|microcenter|bestbuy)\\.com/", "file": "stores/empty.html" }
+  {
+    "match": "api\\.bestbuy\\.com/v1/products\\(search=keychron",
+    "file": "stores/bestbuy/api-keychron-q1-pro.json"
+  },
+  {
+    "match": "api\\.bestbuy\\.com/v1/products\\(search=sony",
+    "file": "stores/bestbuy/api-sony-wh-1000xm5.json"
+  },
+  {
+    "match": "api\\.bestbuy\\.com/v1/products",
+    "file": "stores/bestbuy/api-empty.json"
+  },
+  {
+    "match": "bestbuy\\.com/site/searchpage\\.jsp\\?st=sony",
+    "file": "stores/bestbuy/search-sony-wh-1000xm5.html"
+  },
+  {
+    "match": "amazon\\.com/s\\?k=keychron",
+    "file": "stores/amazon/search-keychron-q1-pro.html"
+  },
+  {
+    "match": "amazon\\.com/s\\?k=sony",
+    "file": "stores/amazon/search-sony-wh-1000xm5.html"
+  },
+  {
+    "match": "target\\.com/s\\?searchTerm=sony",
+    "file": "stores/target/search-sony-wh-1000xm5.html"
+  },
+  {
+    "match": "walmart\\.com/search\\?q=sony",
+    "file": "stores/walmart/search-sony-wh-1000xm5.html"
+  },
+  {
+    "match": "newegg\\.com/p/pl\\?d=keychron",
+    "file": "stores/newegg/search-keychron-q1-pro.html"
+  },
+  {
+    "match": "newegg\\.com/p/pl\\?d=sony",
+    "file": "stores/newegg/search-sony-wh-1000xm5.html"
+  },
+  {
+    "match": "newegg\\.com/p/N82E16826",
+    "file": "stores/newegg/product-sony-wh-1000xm5.html"
+  },
+  {
+    "match": "bhphotovideo\\.com/c/search\\?q=sony",
+    "file": "stores/bhphoto/search-sony-wh-1000xm5.html"
+  },
+  {
+    "match": "microcenter\\.com/search/search_results\\.aspx\\?Ntt=sony",
+    "file": "stores/microcenter/search-sony-wh-1000xm5.html"
+  },
+  {
+    "match": "rei\\.com/search\\?q=",
+    "file": "stores/rei/search-sony-wh-1000xm5.html"
+  },
+  {
+    "match": "slickdeals\\.net/newsearch\\.php.*q=sony",
+    "file": "deals/slickdeals/search-sony-wh-1000xm5.xml"
+  },
+  {
+    "match": "slickdeals\\.net/newsearch\\.php",
+    "file": "deals/slickdeals/empty.xml"
+  },
+  {
+    "match": "reddit\\.com/r/[^/]+/search(\\.json)?\\?q=keychron",
+    "file": "deals/reddit/search-keychron-q1-pro.json"
+  },
+  {
+    "match": "reddit\\.com/r/[^/]+/search(\\.json)?\\?q=sony",
+    "file": "deals/reddit/search-sony-wh-1000xm5.json"
+  },
+  {
+    "match": "reddit\\.com/r/[^/]+/search(\\.json)?\\?",
+    "file": "deals/reddit/empty.json"
+  },
+  {
+    "match": "api\\.ebay\\.com/identity/v1/oauth2/token",
+    "file": "stores/ebay/token.json"
+  },
+  {
+    "match": "api\\.ebay\\.com/buy/browse/v1/item_summary/search\\?q=Sony",
+    "file": "stores/ebay/search-sony-wh-1000xm5.json"
+  },
+  {
+    "match": "api\\.ebay\\.com/buy/browse/v1/item_summary/search",
+    "file": "stores/ebay/search-empty.json"
+  },
+  {
+    "match": "target\\.com/p/sony-wh-1000xm5",
+    "file": "stores/target/product-sony-wh-1000xm5.html"
+  },
+  {
+    "match": "walmart\\.com/ip/Sony-WH-1000XM5",
+    "file": "stores/walmart/product-sony-wh-1000xm5.html"
+  },
+  {
+    "match": "bhphotovideo\\.com/c/product/1702393-REG",
+    "file": "stores/bhphoto/product-sony-wh-1000xm5.html"
+  },
+  {
+    "match": "shop\\.example\\.com/products/",
+    "file": "stores/misc/meta-only-product.html"
+  },
+  {
+    "match": "shop\\.example\\.com/",
+    "file": "stores/misc/no-price.html"
+  },
+  {
+    "match": "(amazon|target|walmart|newegg|bhphotovideo|microcenter|bestbuy)\\.com/",
+    "file": "stores/empty.html"
+  }
 ]

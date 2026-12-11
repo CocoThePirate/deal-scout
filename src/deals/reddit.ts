@@ -1,4 +1,5 @@
 import { encodeQuery } from '../adapters/extract.js';
+import { clientCredentialsToken } from '../http/oauth.js';
 import type { DealSource, DealSourceContext, RawDealPost } from './types.js';
 
 const DEFAULT_SUBREDDITS = 'buildapcsales+deals';
@@ -45,29 +46,15 @@ function searchParams(query: string): string {
   return `q=${encodeQuery(query)}&restrict_sr=1&sort=new&t=year&limit=25&raw_json=1`;
 }
 
-// Access tokens live in memory only — never in the SQLite HTTP cache, which may be persisted
-// (e.g. to an Actions cache) and read by others.
-const tokenMemo = new Map<string, { token: string; expiresAt: number }>();
-
-async function oauthToken(ctx: DealSourceContext, id: string, secret: string): Promise<string> {
-  const memo = tokenMemo.get(id);
-  if (memo && memo.expiresAt > Date.now()) return memo.token;
-  const res = await ctx.http.request('https://www.reddit.com/api/v1/access_token', {
-    kind: 'api',
-    method: 'POST',
+function oauthToken(ctx: DealSourceContext, id: string, secret: string): Promise<string> {
+  return clientCredentialsToken(ctx.http, {
+    provider: 'Reddit',
+    tokenUrl: 'https://www.reddit.com/api/v1/access_token',
+    clientId: id,
+    clientSecret: secret,
     body: 'grant_type=client_credentials',
-    headers: {
-      authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString('base64')}`,
-      'content-type': 'application/x-www-form-urlencoded',
-      'user-agent': API_USER_AGENT,
-    },
-    cacheTtlMs: 0,
+    headers: { 'user-agent': API_USER_AGENT },
   });
-  const parsed = JSON.parse(res.body) as { access_token?: string; expires_in?: number };
-  if (!parsed.access_token) throw new Error('Reddit OAuth did not return an access token');
-  const ttlMs = Math.max(60, (parsed.expires_in ?? 3600) - 300) * 1000;
-  tokenMemo.set(id, { token: parsed.access_token, expiresAt: Date.now() + ttlMs });
-  return parsed.access_token;
 }
 
 /**

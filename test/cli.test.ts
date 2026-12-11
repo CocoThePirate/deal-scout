@@ -100,6 +100,22 @@ describe('deal-scout CLI (end-to-end, --demo)', () => {
     expect(rm.stdout).toContain('Removed');
   });
 
+  it('track add / list / remove (checks the page right away)', async () => {
+    const url = 'https://www.walmart.com/ip/Sony-WH-1000XM5-Wireless-Noise-Canceling-Headphones-Black/1755861939';
+    const add = await cli(['track', 'add', 'Sony WH-1000XM5', url]);
+    expect(add.stdout).toContain('Tracking');
+    expect(add.stdout).toMatch(/Walmart: \$309\.00/);
+    const list = await cli(['track', 'list', '--json']);
+    const rows = JSON.parse(list.stdout) as Array<{ id: number; url: string; lastPrice: number }>;
+    const row = rows.find((r) => r.url === url)!;
+    expect(row.lastPrice).toBe(309);
+    const search = await cli(['search', 'Sony WH-1000XM5', '--stores', 'walmart', '--no-deals']);
+    expect(search.stdout).toContain('Pages:');
+    expect(search.stdout).toContain('Walmart page');
+    await expect(cli(['track', 'add', 'x', 'http://127.0.0.1/admin'])).rejects.toMatchObject({ stderr: expect.stringContaining('local/private') });
+    expect((await cli(['track', 'remove', String(row.id)])).stdout).toContain('Removed 1');
+  });
+
   it('exits non-zero with a helpful message on bad input', async () => {
     await expect(cli(['watch', 'x', '--target', 'abc'])).rejects.toMatchObject({ code: 1 });
     await expect(cli(['search', 'x', '--stores', 'nope'])).rejects.toMatchObject({ stderr: expect.stringContaining('Unknown store') });

@@ -37,6 +37,8 @@ export interface SearchOptions {
   limitPerStore?: number;
   /** Fetch product pages for top listings missing MSRP (JSON-LD), slower. */
   deep?: boolean;
+  /** Also check product pages pinned to this query with `deal-scout track` (default true). */
+  tracked?: boolean;
   /** Save results to price history (default true). */
   persist?: boolean;
   /** Days of history used for the verdict (default 90). */
@@ -44,17 +46,10 @@ export interface SearchOptions {
   onProgress?: (event: ProgressEvent) => void;
 }
 
-/** True when `url` is http(s) and on the same registrable site as `homepage` (e.g. www.newegg.com ↔ newegg.com). */
-export function isSameSite(url: string, homepage: string): boolean {
-  try {
-    const u = new URL(url);
-    if (u.protocol !== 'https:' && u.protocol !== 'http:') return false;
-    const site = new URL(homepage).hostname.replace(/^www\./, '');
-    return u.hostname === site || u.hostname.endsWith(`.${site}`);
-  } catch {
-    return false;
-  }
-}
+import { isSameSite, urlIdentity } from '../util/url.js';
+import { checkTrackedUrl, storeForUrl } from './tracking.js';
+
+export { isSameSite } from '../util/url.js';
 
 /** Run async tasks with bounded concurrency, preserving order. */
 async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
@@ -176,10 +171,25 @@ export class DealScout {
             onReport: (report) => emit({ type: 'deal-source', report }),
           });
 
-    const [runs, deals] = await Promise.all([storeRuns, dealsRun]);
+    // Pinned product pages (respecting --stores when given).
+    const storeFilter = opts.stores?.length ? new Set(adapters.map((a) => a.id)) : null;
+    const pinned =
+      opts.tracked === false
+        ? []
+        : this.db.listTrackedUrls(q).filter((t) => !storeFilter || storeFilter.has(storeForUrl(t.url, this.adapters).id));
+    const trackedRun = mapLimit(pinned, 4, async (t) => {
+      const check = await checkTrackedUrl(this.http, t, this.adapters);
+      emit({ type: 'tracked', report: check.report });
+      return check;
+    });
+
+    const [runs, deals, trackedChecks] = await Promise.all([storeRuns, dealsRun, trackedRun]);
     emit({ type: 'phase', phase: 'ranking' });
 
-    let all = runs.flatMap((r) => r.listings);
+    // A pinned page wins over the same product found by search.
+    const trackedListings = trackedChecks.flatMap((c) => (c.listing ? [c.listing] : []));
+    const pinnedIds = new Set(trackedListings.map((l) => urlIdentity(l.url)));
+    let all = [...trackedListings, ...runs.flatMap((r) => r.listings).filter((l) => !pinnedIds.has(urlIdentity(l.url)))];
     if (opts.deep) {
       const firstPass = rankListings(q, all, { condition: opts.condition });
       const needs = new Set(firstPass.ranked.filter((l) => l.originalPrice == null).slice(0, 6).map((l) => l.url));
@@ -215,10 +225,19 @@ export class DealScout {
       newPromoCodes: [],
       stores: runs.map((r) => r.report),
       dealSources: deals.reports,
+      tracked: trackedChecks.map((c) => c.report),
     };
 
     if (opts.persist !== false) {
       result.newPromoCodes = this.db.recordSearch(result).newPromoCodes;
+      for (const c of trackedChecks) {
+        this.db.updateTrackedStatus(c.tracked.id, {
+          checkedAt: result.searchedAt,
+          status: c.report.status,
+          message: c.report.message ?? null,
+          price: c.listing?.price ?? null,
+        });
+      }
     } else {
       const known = new Set(this.db.knownPromoCodes(key).map((c) => c.code));
       result.newPromoCodes = result.promoCodes.map((c) => c.code).filter((c) => !known.has(c));

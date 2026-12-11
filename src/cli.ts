@@ -10,7 +10,7 @@ import { spawn } from 'node:child_process';
 import { Command, InvalidArgumentError, Option } from 'commander';
 import pc from 'picocolors';
 import { ALL_ADAPTERS } from './adapters/index.js';
-import { renderCheckResult, renderHistory, renderSearch, renderWatchlist } from './cli/render.js';
+import { renderCheckResult, renderHistory, renderSearch, renderTracked, renderWatchlist } from './cli/render.js';
 import { DEFAULT_PORT, defaultDbPath, VERSION } from './config.js';
 import { createScout, type RuntimeOptions } from './core/factory.js';
 import { validateTopic } from './core/notify.js';
@@ -18,6 +18,8 @@ import { checkWatchlist, syncWatchFile } from './core/watchlist.js';
 import type { DealScout } from './core/scout.js';
 import { ALL_DEAL_SOURCES } from './deals/index.js';
 import { HttpClient } from './http/client.js';
+import { checkTrackedUrl } from './core/tracking.js';
+import { normalizeTrackedUrl } from './util/url.js';
 import { startServer } from './web/server.js';
 
 interface GlobalOpts {
@@ -34,6 +36,14 @@ function parsePositive(value: string): number {
   const n = Number(value.replace(/^\$/, ''));
   if (!Number.isFinite(n) || n <= 0) throw new InvalidArgumentError('must be a positive number');
   return n;
+}
+
+function collectUrl(value: string, previous: string[] = []): string[] {
+  try {
+    return [...previous, normalizeTrackedUrl(value)];
+  } catch (err) {
+    throw new InvalidArgumentError((err as Error).message);
+  }
 }
 
 function parseTopic(value: string): string {
@@ -93,6 +103,7 @@ program
   .option('-s, --stores <ids>', `comma-separated store ids (${ALL_ADAPTERS.map((a) => a.id).join(', ')})`)
   .addOption(new Option('-c, --condition <condition>', 'new = new only, any = include open-box/refurb/used').choices(['new', 'any']).default('new'))
   .option('--no-deals', 'skip Slickdeals/Reddit deal search')
+  .option('--no-tracked', 'skip product pages pinned with "deal-scout track"')
   .option('--deep', 'fetch product pages for listings missing MSRP (slower, more requests)')
   .option('-n, --limit <n>', 'max listings per store', (v) => Math.round(parsePositive(v)), 12)
   .option('--show-filtered', 'list listings rejected as accessories/other models/outliers')
@@ -108,6 +119,7 @@ program
           stores: opts.stores ? String(opts.stores).split(',') : undefined,
           condition: opts.condition,
           deals: opts.deals,
+          tracked: opts.tracked,
           deep: opts.deep,
           limitPerStore: opts.limit,
           persist: opts.save,
@@ -131,6 +143,7 @@ program
   .requiredOption('-t, --target <price>', 'notify when the best price is at or below this', parsePositive)
   .option('--ntfy <topic>', 'ntfy.sh topic to notify for this item', parseTopic)
   .addOption(new Option('-c, --condition <condition>', 'condition filter').choices(['new', 'any']).default('new'))
+  .option('-u, --url <url>', 'also check this exact product page (repeatable)', collectUrl, [])
   .option('--check', 'run a check for this item right away')
   .action(async (queryParts: string[], opts, cmd: Command) => {
     await withScout(cmd, async (scout) => {
@@ -140,12 +153,92 @@ program
         ntfyTopic: opts.ntfy ?? null,
         condition: opts.condition,
       });
-      process.stdout.write(`${pc.green('✓')} Watching ${pc.bold(item.query)} for ≤ $${item.targetPrice}${item.ntfyTopic ? ` (ntfy: ${item.ntfyTopic})` : ''} [id ${item.id}]\n`);
+      for (const url of opts.url as string[]) scout.db.addTrackedUrl(item.query, url);
+      const pages = scout.db.listTrackedUrls(item.query).length;
+      process.stdout.write(
+        `${pc.green('✓')} Watching ${pc.bold(item.query)} for ≤ $${item.targetPrice}${item.ntfyTopic ? ' (ntfy alerts on)' : ''}${
+          pages ? `, ${pages} tracked page(s)` : ''
+        } [id ${item.id}]\n`,
+      );
       if (opts.check) {
         const result = await scout.search(item.query, { condition: item.condition });
         process.stdout.write(renderSearch(result));
       } else {
         process.stdout.write(pc.dim(`Run "deal-scout check-watchlist" (or schedule it) to check prices.\n`));
+      }
+    });
+  });
+
+const track = program
+  .command('track')
+  .description('pin exact product pages to a product (checked on every search / watchlist check)');
+
+track
+  .command('add')
+  .description('track product page URL(s) for a product, e.g. track add "Sony WH-1000XM5" https://www.walmart.com/ip/…')
+  .argument('<query>', 'product name (quote it)')
+  .argument('<urls...>', 'product page URL(s)')
+  .option('--no-check', 'do not fetch the page(s) right away')
+  .action(async (query: string, urls: string[], opts, cmd: Command) => {
+    await withScout(cmd, async (scout) => {
+      const normalized = urls.map((u) => {
+        try {
+          return normalizeTrackedUrl(u);
+        } catch (err) {
+          throw new Error(`${(err as Error).message}`);
+        }
+      });
+      for (const url of normalized) {
+        const t = scout.db.addTrackedUrl(query, url);
+        process.stdout.write(`${pc.green('✓')} Tracking ${pc.dim(url)} for ${pc.bold(t.query)} [id ${t.id}]\n`);
+        if (opts.check) {
+          const c = await checkTrackedUrl(scout.http, t, scout.adapters);
+          const line =
+            c.listing && c.listing.price != null
+              ? pc.green(`  ✓ ${c.listing.storeName}: $${c.listing.price.toFixed(2)} — ${c.listing.title.slice(0, 70)}`)
+              : c.report.status === 'robots' || c.report.status === 'blocked'
+                ? pc.yellow(`  ! ${c.report.name}: ${c.report.message} — kept, will retry on each search`)
+                : pc.yellow(`  ! ${c.report.name}: ${c.report.message ?? c.report.status}`);
+          process.stdout.write(`${line}\n`);
+          scout.db.updateTrackedStatus(t.id, {
+            checkedAt: new Date().toISOString(),
+            status: c.report.status,
+            message: c.report.message ?? null,
+            price: c.listing?.price ?? null,
+          });
+        }
+      }
+    });
+  });
+
+track
+  .command('list')
+  .description('list tracked product pages')
+  .argument('[query...]', 'only for this product')
+  .option('--json', 'print machine-readable JSON')
+  .action(async (parts: string[], opts, cmd: Command) => {
+    await withScout(cmd, async (scout) => {
+      const rows = scout.db.listTrackedUrls(parts.length ? parts.join(' ') : undefined);
+      if (opts.json) {
+        process.stdout.write(`${JSON.stringify(rows, null, 2)}\n`);
+        return;
+      }
+      process.stdout.write(`${renderTracked(rows)}\n`);
+    });
+  });
+
+track
+  .command('remove')
+  .alias('rm')
+  .description('stop tracking a page (by id or exact URL)')
+  .argument('<idOrUrl>')
+  .action(async (target: string, _opts, cmd: Command) => {
+    await withScout(cmd, async (scout) => {
+      const n = scout.db.removeTrackedUrl(target);
+      if (n) process.stdout.write(`${pc.green('✓')} Removed ${n} tracked page(s)\n`);
+      else {
+        process.stderr.write(`${pc.red('✗')} No tracked page matches "${target}"\n`);
+        process.exitCode = 1;
       }
     });
   });
@@ -173,7 +266,9 @@ program
   .action(async (opts, cmd: Command) => {
     await withScout(cmd, async (scout) => {
       const items = scout.db.listWatch();
-      process.stdout.write(opts.json ? `${JSON.stringify(items, null, 2)}\n` : `${renderWatchlist(items)}\n`);
+      const pages = scout.db.listTrackedUrls();
+      const withPages = items.map((w) => ({ ...w, trackedUrls: pages.filter((p) => p.queryKey === w.queryKey).map((p) => p.url) }));
+      process.stdout.write(opts.json ? `${JSON.stringify(withPages, null, 2)}\n` : `${renderWatchlist(items, pages)}\n`);
     });
   });
 
@@ -190,7 +285,9 @@ program
       if (opts.file) {
         const synced = syncWatchFile(scout.db, opts.file);
         topic = topic ?? synced.ntfyTopic;
-        if (!opts.json) process.stdout.write(pc.dim(`Synced ${synced.synced} item(s) from ${opts.file}\n`));
+        if (!opts.json) {
+          process.stdout.write(pc.dim(`Synced ${synced.synced} item(s)${synced.urls ? ` and ${synced.urls} tracked page(s)` : ''} from ${opts.file}\n`));
+        }
       }
       const items = scout.db.listWatch();
       if (!items.length) {
@@ -269,10 +366,14 @@ program
   });
 
 function openBrowser(url: string): void {
+  // Only ever hand our own plain http://host:port URL to the OS (it passes through cmd.exe on Windows).
+  if (!/^http:\/\/[A-Za-z0-9.\-[\]:]+\/?$/.test(url)) return;
   const [cmd, args] =
     process.platform === 'win32' ? ['cmd', ['/c', 'start', '""', url]] : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
   try {
-    spawn(cmd, args as string[], { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
+    // windowsVerbatimArguments: otherwise Node escapes the empty "" window title to \"\", which `start`
+    // then tries to launch as a program ("Application not found").
+    spawn(cmd, args as string[], { stdio: 'ignore', detached: true, windowsVerbatimArguments: true }).on('error', () => {}).unref();
   } catch {
     /* best effort */
   }

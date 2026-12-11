@@ -28,7 +28,15 @@ export function createScout(opts: RuntimeOptions = {}): DealScout {
     // Offline: every request is answered from ./fixtures, no throttling needed. robots.txt
     // is moot because no real site is contacted.
     // Fixture posts have fixed dates, so don't age them out in the demo.
-    const env = { ...baseEnv, BESTBUY_API_KEY: 'demo-key', REDDIT_CLIENT_ID: '', REDDIT_CLIENT_SECRET: '', DEAL_SCOUT_MAX_DEAL_AGE_DAYS: '36500' };
+    const env = {
+      ...baseEnv,
+      BESTBUY_API_KEY: 'demo-key',
+      EBAY_CLIENT_ID: 'demo-id',
+      EBAY_CLIENT_SECRET: 'demo-secret',
+      REDDIT_CLIENT_ID: '',
+      REDDIT_CLIENT_SECRET: '',
+      DEAL_SCOUT_MAX_DEAL_AGE_DAYS: '36500',
+    };
     const http = new HttpClient({
       fetchImpl: createFixtureFetch(FIXTURES_DIR),
       cache: new MemoryCache(),

@@ -156,11 +156,13 @@ function runSearch(query) {
     src.replaceChildren(
       ...data.stores.map((st) => chip(st.id, st.name)),
       ...($('#deals').checked ? data.dealSources.map((d) => chip(d.id, d.name)) : []),
+      ...(data.tracked || []).map((t) => chip(t.id, `⌖ ${t.name}`)),
     );
   });
   es.addEventListener('progress', (ev) => {
     const e = JSON.parse(ev.data);
     if (e.type === 'store' || e.type === 'deal-source') updateChip(e.report);
+    if (e.type === 'tracked') updateChip({ ...e.report, name: `⌖ ${e.report.name}` });
   });
   es.addEventListener('result', (ev) => {
     renderResult(JSON.parse(ev.data));
@@ -210,6 +212,7 @@ function renderVerdict(result) {
 function offerCard(l, isBest) {
   const url = safeUrl(l.url);
   const pills = [];
+  if (l.tracked) pills.push(h('span', { class: 'pill tracked', title: 'From a product page you track' }, '⌖ Tracked page'));
   if (l.inStock === true) pills.push(h('span', { class: 'pill good' }, 'In stock'));
   else if (l.inStock === false) pills.push(h('span', { class: 'pill bad' }, 'Sold out'));
   if (COND[l.condition]) pills.push(h('span', { class: 'pill' }, COND[l.condition]));
@@ -326,6 +329,59 @@ function renderResult(result) {
 }
 
 // ------------------------------------------------------------------ watchlist
+const openPages = new Set();
+
+function pagesRow(w) {
+  const list = h(
+    'div',
+    { class: 'pages' },
+    ...(w.trackedUrls.length
+      ? w.trackedUrls.map((t) => {
+          const url = safeUrl(t.url);
+          const status = !t.lastStatus ? 'not checked yet' : t.lastStatus === 'ok' ? `${fmt(t.lastPrice)}` : `${t.lastStatus}${t.lastMessage ? `: ${t.lastMessage}` : ''}`;
+          return h(
+            'div',
+            { class: 'page-item' },
+            url ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer', title: t.url }, t.url) : h('span', {}, t.url),
+            h('span', { class: t.lastStatus === 'ok' ? 'pill good' : 'pill' }, status),
+            h('button', { class: 'small', type: 'button', onclick: () => removePage(t) }, 'Remove'),
+          );
+        })
+      : [h('div', { class: 'muted' }, 'No tracked pages. Paste a product page URL from any store (Walmart, Target, B&H, …):')]),
+  );
+  const input = h('input', { type: 'url', placeholder: 'https://www.walmart.com/ip/…', 'aria-label': 'Product page URL' });
+  const add = h(
+    'form',
+    {
+      class: 'page-add',
+      onsubmit: async (e) => {
+        e.preventDefault();
+        if (!input.value.trim()) return;
+        try {
+          await api('/api/tracked-urls', { method: 'POST', body: { query: w.query, url: input.value.trim() } });
+          toast('Page added — it will be checked on the next search or check');
+          loadWatchlist();
+        } catch (err) {
+          toast(err.message);
+        }
+      },
+    },
+    input,
+    h('button', { class: 'small', type: 'submit' }, 'Add page'),
+  );
+  return h('tr', { class: 'pages-row' }, h('td', { colspan: '8' }, list, add));
+}
+
+async function removePage(t) {
+  try {
+    await api(`/api/tracked-urls/${t.id}`, { method: 'DELETE' });
+    toast('Page removed');
+    loadWatchlist();
+  } catch (err) {
+    toast(err.message);
+  }
+}
+
 async function loadWatchlist() {
   const items = await api('/api/watchlist').catch((e) => (toast(e.message), []));
   const wrap = $('#watch-table');
@@ -337,14 +393,19 @@ async function loadWatchlist() {
     h(
       'table',
       {},
-      h('thead', {}, h('tr', {}, h('th', {}, 'Item'), h('th', { class: 'num' }, 'Target'), h('th', { class: 'num' }, 'Last best'), h('th', {}, 'Store'), h('th', {}, 'Checked'), h('th', {}, 'ntfy'), h('th', {}))),
+      h(
+        'thead',
+        {},
+        h('tr', {}, h('th', {}, 'Item'), h('th', { class: 'num' }, 'Target'), h('th', { class: 'num' }, 'Last best'), h('th', {}, 'Store'), h('th', {}, 'Checked'), h('th', {}, 'Pages'), h('th', {}, 'ntfy'), h('th', {})),
+      ),
       h(
         'tbody',
         {},
-        ...items.map((w) => {
+        ...items.flatMap((w) => {
           const hit = w.lastBestPrice != null && w.lastBestPrice <= w.targetPrice;
           const url = safeUrl(w.lastBestUrl);
-          return h(
+          const open = openPages.has(w.id);
+          const row = h(
             'tr',
             {},
             h('td', {}, w.query, w.condition === 'any' ? h('span', { class: 'muted' }, ' (any cond.)') : null),
@@ -352,7 +413,27 @@ async function loadWatchlist() {
             h('td', { class: `num${hit ? ' hit' : ''}` }, fmt(w.lastBestPrice)),
             h('td', {}, url ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, w.lastBestStore) : w.lastBestStore || '—'),
             h('td', {}, w.lastCheckedAt ? new Date(w.lastCheckedAt).toLocaleString() : 'never'),
-            h('td', {}, w.ntfyTopic || '—'),
+            h(
+              'td',
+              {},
+              h(
+                'button',
+                {
+                  class: 'small',
+                  type: 'button',
+                  'aria-expanded': String(open),
+                  'aria-label': `${open ? 'Hide' : 'Show'} tracked pages (${w.trackedUrls.length})`,
+                  title: 'Exact product pages checked for this item',
+                  onclick: () => {
+                    if (openPages.has(w.id)) openPages.delete(w.id);
+                    else openPages.add(w.id);
+                    loadWatchlist();
+                  },
+                },
+                `${open ? '▾' : '▸'} ${w.trackedUrls.length}`,
+              ),
+            ),
+            h('td', {}, w.ntfyTopic ? 'on' : '—'),
             h(
               'td',
               {},
@@ -365,6 +446,7 @@ async function loadWatchlist() {
               ),
             ),
           );
+          return open ? [row, pagesRow(w)] : [row];
         }),
       ),
     ),
@@ -388,7 +470,13 @@ $('#watch-form').addEventListener('submit', async (e) => {
   try {
     await api('/api/watchlist', {
       method: 'POST',
-      body: { query: fd.get('query'), targetPrice: Number(fd.get('targetPrice')), ntfyTopic: fd.get('ntfyTopic') || null, condition: fd.get('condition') },
+      body: {
+        query: fd.get('query'),
+        targetPrice: Number(fd.get('targetPrice')),
+        ntfyTopic: fd.get('ntfyTopic') || null,
+        condition: fd.get('condition'),
+        urls: String(fd.get('urls') || '').split(/\s+/).map((u) => u.trim()).filter(Boolean),
+      },
     });
     e.target.reset();
     toast('Added to watchlist');

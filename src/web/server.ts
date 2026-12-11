@@ -13,7 +13,9 @@ import { extname, join, resolve, sep } from 'node:path';
 import { VERSION, WEB_DIR } from '../config.js';
 import { validateTopic } from '../core/notify.js';
 import type { DealScout } from '../core/scout.js';
+import { storeForUrl } from '../core/tracking.js';
 import { checkWatchlist } from '../core/watchlist.js';
+import { normalizeTrackedUrl } from '../util/url.js';
 import type { ProgressEvent } from '../types.js';
 
 export interface ServerOptions {
@@ -84,6 +86,14 @@ async function readJson(req: IncomingMessage, limit = 64 * 1024): Promise<Record
   }
 }
 
+function trackedUrlFrom(value: unknown): string {
+  try {
+    return normalizeTrackedUrl(String(value ?? ''));
+  } catch (err) {
+    throw new HttpProblem(400, (err as Error).message);
+  }
+}
+
 function searchOptsFrom(params: URLSearchParams) {
   const stores = params.get('stores');
   const condition = params.get('condition') === 'any' ? 'any' : 'new';
@@ -145,9 +155,22 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
     const send = (event: string, data: unknown) => {
       if (open) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
     };
-    send('start', { query, stores: scout.adapters.map((a) => ({ id: a.id, name: a.name })), dealSources: scout.dealSources.map((s) => ({ id: s.id, name: s.name })) });
+    const opts = searchOptsFrom(params);
+    const wanted = opts.stores?.map((s) => s.trim().toLowerCase());
+    const stores = scout.adapters.filter((a) => !wanted || wanted.includes(a.id));
+    const tracked = scout.db
+      .listTrackedUrls(query)
+      .map((t) => ({ t, store: storeForUrl(t.url, scout.adapters) }))
+      .filter(({ store }) => !wanted || wanted.includes(store.id))
+      .map(({ t, store }) => ({ id: `tracked-${t.id}`, name: `${store.name} page` }));
+    send('start', {
+      query,
+      stores: stores.map((a) => ({ id: a.id, name: a.name })),
+      dealSources: scout.dealSources.map((s) => ({ id: s.id, name: s.name })),
+      tracked,
+    });
     try {
-      const result = await scout.search(query, { ...searchOptsFrom(params), onProgress: (e: ProgressEvent) => send('progress', e) });
+      const result = await scout.search(query, { ...opts, onProgress: (e: ProgressEvent) => send('progress', e) });
       send('result', result);
     } catch (err) {
       send('failure', { message: err instanceof Error ? err.message : String(err) });
@@ -203,7 +226,32 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
       return sendJson(res, 200, await scout.search(q, opts));
     }
 
-    if (method === 'GET' && pathname === '/api/watchlist') return sendJson(res, 200, scout.db.listWatch());
+    if (method === 'GET' && pathname === '/api/watchlist') {
+      const pages = scout.db.listTrackedUrls();
+      return sendJson(
+        res,
+        200,
+        scout.db.listWatch().map((w) => ({ ...w, trackedUrls: pages.filter((p) => p.queryKey === w.queryKey) })),
+      );
+    }
+
+    // ----- tracked product pages
+    if (method === 'GET' && pathname === '/api/tracked-urls') {
+      const q = (searchParams.get('q') ?? '').trim();
+      return sendJson(res, 200, scout.db.listTrackedUrls(q || undefined));
+    }
+    if (method === 'POST' && pathname === '/api/tracked-urls') {
+      const body = await readJson(req);
+      const query = String(body.query ?? '').trim();
+      if (!query || query.length > 200) throw new HttpProblem(400, '"query" is required');
+      const url = trackedUrlFrom(body.url);
+      return sendJson(res, 201, scout.db.addTrackedUrl(query, url));
+    }
+    const delTracked = /^\/api\/tracked-urls\/(\d+)$/.exec(pathname);
+    if (method === 'DELETE' && delTracked) {
+      if (!scout.db.removeTrackedUrl(Number(delTracked[1]))) throw new HttpProblem(404, 'No such tracked page');
+      return sendJson(res, 200, { ok: true });
+    }
 
     if (method === 'POST' && pathname === '/api/watchlist') {
       const body = await readJson(req);
@@ -219,8 +267,12 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
           throw new HttpProblem(400, (err as Error).message);
         }
       }
+      const rawUrls = body.urls == null ? [] : body.urls;
+      if (!Array.isArray(rawUrls) || rawUrls.length > 20) throw new HttpProblem(400, '"urls" must be a list of up to 20 product page URLs');
+      const urls = rawUrls.map(trackedUrlFrom); // validate all before saving anything
       const item = scout.db.upsertWatch({ query, targetPrice, ntfyTopic, condition: body.condition === 'any' ? 'any' : 'new' });
-      return sendJson(res, 201, item);
+      for (const url of urls) scout.db.addTrackedUrl(item.query, url);
+      return sendJson(res, 201, { ...item, trackedUrls: scout.db.listTrackedUrls(item.query) });
     }
 
     const del = /^\/api\/watchlist\/(\d+)$/.exec(pathname);

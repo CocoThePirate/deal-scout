@@ -112,7 +112,7 @@ describe('syncWatchFile', () => {
       const good = join(dir, 'watchlist.json');
       writeFileSync(good, JSON.stringify({ ntfyTopic: 'ci-topic', items: [{ query: 'Sony WH-1000XM5', target: 299 }, { query: 'Keychron Q1 Pro', target: 160, condition: 'any' }] }));
       const { db } = makeScout();
-      expect(syncWatchFile(db, good)).toEqual({ synced: 2, ntfyTopic: 'ci-topic' });
+      expect(syncWatchFile(db, good)).toEqual({ synced: 2, urls: 0, ntfyTopic: 'ci-topic' });
       expect(db.listWatch().map((w) => [w.query, w.targetPrice, w.condition])).toEqual([
         ['Sony WH-1000XM5', 299, 'new'],
         ['Keychron Q1 Pro', 160, 'any'],

@@ -32,6 +32,8 @@ export interface Listing {
   rating?: number;
   /** Which extraction strategy produced the listing. */
   source: ListingSource;
+  /** Came from a product page the user pinned (`deal-scout track`), not from a search. */
+  tracked?: boolean;
 }
 
 /** A listing that survived relevance filtering, with derived pricing fields. */
@@ -122,9 +124,12 @@ export interface SearchResult {
   newPromoCodes: string[];
   stores: SourceReport[];
   dealSources: SourceReport[];
+  /** One report per tracked product page checked for this query. */
+  tracked: SourceReport[];
 }
 
 export type ProgressEvent =
   | { type: 'store'; report: SourceReport }
   | { type: 'deal-source'; report: SourceReport }
+  | { type: 'tracked'; report: SourceReport }
   | { type: 'phase'; phase: 'stores' | 'deals' | 'ranking' | 'done' };

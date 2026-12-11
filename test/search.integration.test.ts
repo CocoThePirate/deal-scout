@@ -12,6 +12,7 @@ describe('DealScout.search (offline, all adapters + deal sources)', () => {
 
     expect(r.stores.map((s) => [s.id, s.status])).toEqual([
       ['bestbuy', 'ok'],
+      ['ebay', 'skipped'], // no EBAY_CLIENT_ID/SECRET in this test's env
       ['amazon', 'ok'],
       ['target', 'ok'],
       ['walmart', 'ok'],
@@ -20,7 +21,8 @@ describe('DealScout.search (offline, all adapters + deal sources)', () => {
       ['microcenter', 'ok'],
       ['rei', 'ok'],
     ]);
-    expect(events.filter((e) => e.type === 'store')).toHaveLength(8);
+    expect(events.filter((e) => e.type === 'store')).toHaveLength(9);
+    expect(r.tracked).toEqual([]);
     expect(events.filter((e) => e.type === 'deal-source')).toHaveLength(2);
     expect(events.at(-1)).toEqual({ type: 'phase', phase: 'done' });
 

@@ -8,6 +8,7 @@ import { round2 } from '../util/price.js';
 import { queryKey } from '../util/text.js';
 
 export const DEMO_QUERY = 'Sony WH-1000XM5';
+export const DEMO_TRACKED_URL = 'https://www.target.com/p/sony-wh-1000xm5-bluetooth-wireless-noise-canceling-headphones/-/A-86213535';
 
 export function seedDemoHistory(db: DealScoutDB, now: Date, days = 70): boolean {
   const key = queryKey(DEMO_QUERY);
@@ -41,5 +42,7 @@ export function seedDemoHistory(db: DealScoutDB, now: Date, days = 70): boolean 
     }
   }
   db.upsertWatch({ query: DEMO_QUERY, targetPrice: 300 });
+  // Target disallows its search page in robots.txt, but its product pages are fine — show the workaround.
+  db.addTrackedUrl(DEMO_QUERY, DEMO_TRACKED_URL);
   return true;
 }

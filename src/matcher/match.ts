@@ -44,9 +44,15 @@ export function rankListings(query: string, listings: Listing[], opts: RankOptio
   const rejected: RejectedListing[] = [];
   const candidates: Array<{ listing: Listing; relevance: number }> = [];
 
+  const pinned: Listing[] = [];
   for (const listing of listings) {
     if (listing.price == null) {
       rejected.push({ listing, reason: 'no price shown' });
+      continue;
+    }
+    // The user chose this exact page — trust it rather than second-guessing the title.
+    if (listing.tracked) {
+      pinned.push(listing);
       continue;
     }
     const rel = relevanceOf(profile, listing.title, opts.minRelevance);
@@ -66,7 +72,7 @@ export function rankListings(query: string, listings: Listing[], opts: RankOptio
     candidates.push({ listing, relevance: rel.relevance });
   }
 
-  const msrp = estimateMsrp(candidates.map((c) => c.listing));
+  const msrp = estimateMsrp([...pinned, ...candidates.map((c) => c.listing)]);
   const verdicts = classifyOutliers(
     candidates.map((c) => c.listing.price as number),
     { msrp },
@@ -88,6 +94,12 @@ export function rankListings(query: string, listings: Listing[], opts: RankOptio
       relevance: Math.round(c.relevance * 100) / 100,
     });
   });
+
+  for (const listing of pinned) {
+    const price = listing.price as number;
+    const effectivePrice = round2(Math.max(0, price - listing.couponSavings));
+    ranked.push({ ...listing, price, effectivePrice, discountPct: discountPercent(effectivePrice, listing.originalPrice ?? msrp), relevance: 1 });
+  }
 
   ranked.sort((a, b) => {
     const stockA = a.inStock === false ? 1 : 0;

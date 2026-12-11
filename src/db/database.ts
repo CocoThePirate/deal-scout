@@ -6,7 +6,7 @@ import { median, round2 } from '../util/price.js';
 import { queryKey as toQueryKey } from '../util/text.js';
 import { openSqlite, type SqlDatabase } from './driver.js';
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 const MIGRATIONS: Record<number, string> = {
   1: `
@@ -75,7 +75,58 @@ const MIGRATIONS: Record<number, string> = {
       expires_at INTEGER NOT NULL
     );
   `,
+  2: `
+    CREATE TABLE IF NOT EXISTS tracked_urls (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      query TEXT NOT NULL,
+      query_key TEXT NOT NULL,
+      url TEXT NOT NULL,
+      added_at TEXT NOT NULL,
+      last_checked_at TEXT,
+      last_status TEXT,
+      last_message TEXT,
+      last_price REAL,
+      UNIQUE(query_key, url)
+    );
+    CREATE INDEX IF NOT EXISTS idx_tracked_key ON tracked_urls(query_key);
+  `,
 };
+
+export interface TrackedUrl {
+  id: number;
+  query: string;
+  queryKey: string;
+  url: string;
+  addedAt: string;
+  lastCheckedAt: string | null;
+  lastStatus: string | null;
+  lastMessage: string | null;
+  lastPrice: number | null;
+}
+
+interface TrackedRow {
+  id: number;
+  query: string;
+  query_key: string;
+  url: string;
+  added_at: string;
+  last_checked_at: string | null;
+  last_status: string | null;
+  last_message: string | null;
+  last_price: number | null;
+}
+
+const toTracked = (r: TrackedRow): TrackedUrl => ({
+  id: r.id,
+  query: r.query,
+  queryKey: r.query_key,
+  url: r.url,
+  addedAt: r.added_at,
+  lastCheckedAt: r.last_checked_at,
+  lastStatus: r.last_status,
+  lastMessage: r.last_message,
+  lastPrice: r.last_price,
+});
 
 export interface WatchItem {
   id: number;
@@ -393,6 +444,43 @@ export class DealScoutDB {
         .prepare('UPDATE watchlist SET last_notified_at = ?, last_notified_price = ? WHERE id = ?')
         .run(patch.checkedAt, patch.notifiedPrice, id);
     }
+  }
+
+  // ----------------------------------------------------------- tracked URLs
+
+  /** Pin a product page to a query. `url` must already be validated (see normalizeTrackedUrl). */
+  addTrackedUrl(query: string, url: string): TrackedUrl {
+    const key = toQueryKey(query);
+    if (!key) throw new Error('Query must not be empty');
+    this.sql
+      .prepare(
+        `INSERT INTO tracked_urls (query, query_key, url, added_at) VALUES (?, ?, ?, ?)
+         ON CONFLICT(query_key, url) DO NOTHING`,
+      )
+      .run(query.replace(/\s+/g, ' ').trim(), key, url, new Date().toISOString());
+    return toTracked(this.sql.prepare('SELECT * FROM tracked_urls WHERE query_key = ? AND url = ?').get<TrackedRow>(key, url)!);
+  }
+
+  /** All tracked URLs, or only those for one query. */
+  listTrackedUrls(query?: string): TrackedUrl[] {
+    const rows = query
+      ? this.sql.prepare('SELECT * FROM tracked_urls WHERE query_key = ? ORDER BY id').all<TrackedRow>(toQueryKey(query))
+      : this.sql.prepare('SELECT * FROM tracked_urls ORDER BY query_key, id').all<TrackedRow>();
+    return rows.map(toTracked);
+  }
+
+  /** Remove by numeric id or exact URL (all queries). Returns how many were removed. */
+  removeTrackedUrl(idOrUrl: number | string): number {
+    if (typeof idOrUrl === 'number' || /^\d+$/.test(String(idOrUrl))) {
+      return this.sql.prepare('DELETE FROM tracked_urls WHERE id = ?').run(Number(idOrUrl)).changes;
+    }
+    return this.sql.prepare('DELETE FROM tracked_urls WHERE url = ?').run(String(idOrUrl).trim()).changes;
+  }
+
+  updateTrackedStatus(id: number, patch: { checkedAt: string; status: string; message?: string | null; price?: number | null }): void {
+    this.sql
+      .prepare('UPDATE tracked_urls SET last_checked_at = ?, last_status = ?, last_message = ?, last_price = ? WHERE id = ?')
+      .run(patch.checkedAt, patch.status, patch.message ?? null, patch.price ?? null, id);
   }
 
   // ------------------------------------------------------------ promo codes

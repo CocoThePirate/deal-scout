@@ -32,9 +32,9 @@ const byTitle = (listings: Listing[], needle: string) => {
 };
 
 describe('adapter registry', () => {
-  it('ships 8 adapters with unique ids', () => {
-    expect(ALL_ADAPTERS).toHaveLength(8);
-    expect(new Set(ALL_ADAPTERS.map((a) => a.id)).size).toBe(8);
+  it('ships 9 adapters with unique ids', () => {
+    expect(ALL_ADAPTERS).toHaveLength(9);
+    expect(new Set(ALL_ADAPTERS.map((a) => a.id)).size).toBe(9);
   });
   it('selects adapters by id and rejects unknown ids', () => {
     expect(getAdapters(['amazon', 'NEWEGG']).map((a) => a.id)).toEqual(['amazon', 'newegg']);

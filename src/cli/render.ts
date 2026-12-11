@@ -1,6 +1,6 @@
 /** Terminal output for search results, watchlist and history. */
 import pc from 'picocolors';
-import type { DailyBest, WatchItem } from '../db/database.js';
+import type { DailyBest, TrackedUrl, WatchItem } from '../db/database.js';
 import type { WatchCheckResult } from '../core/watchlist.js';
 import { VERDICT_LABEL } from '../matcher/score.js';
 import type { Condition, RankedListing, SearchResult, SourceReport } from '../types.js';
@@ -79,7 +79,7 @@ export function renderSearch(result: SearchResult, opts: { maxRows?: number; sho
     ].join(' ');
     return [
       mark(isBest ? '★' : String(i + 1)),
-      mark(l.storeName),
+      mark(l.tracked ? `${l.storeName} ${pc.cyan('⌖')}` : l.storeName),
       mark(truncate(l.title, titleWidth)),
       l.couponSavings > 0 ? formatPrice(l.price) : pc.dim(formatPrice(l.price)),
       mark(formatPrice(l.effectivePrice)) + (l.couponSavings > 0 ? pc.yellow('*') : ' '),
@@ -112,6 +112,9 @@ export function renderSearch(result: SearchResult, opts: { maxRows?: number; sho
     );
     if (result.listings.some((l) => l.couponSavings > 0)) {
       out.push(pc.dim(`  ${pc.yellow('*')} effective price after a coupon/promo code shown on the store page`));
+    }
+    if (result.listings.some((l) => l.tracked)) {
+      out.push(pc.dim(`  ${pc.cyan('⌖')} from a product page you track (deal-scout track list)`));
     }
   } else {
     out.push(pc.yellow('  No matching listings with a price were found.'));
@@ -164,6 +167,11 @@ export function renderSearch(result: SearchResult, opts: { maxRows?: number; sho
   out.push('');
   out.push(`${pc.dim('Stores:')} ${reportLine(result.stores)}`);
   if (result.dealSources.length) out.push(`${pc.dim('Deals: ')} ${reportLine(result.dealSources)}`);
+  if (result.tracked?.length) out.push(`${pc.dim('Pages: ')} ${reportLine(result.tracked)}`);
+  const robotsSkips = [...result.stores, ...result.dealSources].filter((s) => s.status === 'robots');
+  if (robotsSkips.length && !result.tracked?.length) {
+    out.push(pc.dim('Tip: robots.txt usually allows product pages — pin them with: deal-scout track add "<product>" <url>'));
+  }
   if (result.stores.some((s) => s.status === 'robots') || result.dealSources.some((s) => s.status === 'robots')) {
     out.push(pc.dim('⊘ = skipped because the site\'s robots.txt disallows that page (see README → "Responsible use").'));
   }
@@ -171,7 +179,22 @@ export function renderSearch(result: SearchResult, opts: { maxRows?: number; sho
   return out.join('\n');
 }
 
-export function renderWatchlist(items: WatchItem[]): string {
+export function renderTracked(rows: TrackedUrl[]): string {
+  if (!rows.length) return pc.dim('No tracked pages. Add one with: deal-scout track add "<product>" <product page url>');
+  return renderTable(
+    [{ header: 'ID', align: 'right' }, { header: 'Product' }, { header: 'URL' }, { header: 'Last price', align: 'right' }, { header: 'Status' }],
+    rows.map((r) => [
+      String(r.id),
+      truncate(r.query, 30),
+      truncate(r.url, 60),
+      r.lastPrice == null ? pc.dim('—') : formatPrice(r.lastPrice),
+      !r.lastStatus ? pc.dim('not checked') : r.lastStatus === 'ok' ? pc.green('ok') : pc.yellow(truncate(`${r.lastStatus}${r.lastMessage ? `: ${r.lastMessage}` : ''}`, 40)),
+    ]),
+    { border: pc.dim },
+  );
+}
+
+export function renderWatchlist(items: WatchItem[], tracked: TrackedUrl[] = []): string {
   if (!items.length) return pc.dim('Watchlist is empty. Add one with: deal-scout watch "item" --target 250');
   return renderTable(
     [
@@ -181,6 +204,7 @@ export function renderWatchlist(items: WatchItem[]): string {
       { header: 'Last best', align: 'right' },
       { header: 'Store' },
       { header: 'Checked' },
+      { header: 'Pages', align: 'right' },
       { header: 'ntfy' },
     ],
     items.map((w) => {
@@ -192,7 +216,8 @@ export function renderWatchlist(items: WatchItem[]): string {
         w.lastBestPrice == null ? pc.dim('—') : hit ? pc.green(pc.bold(formatPrice(w.lastBestPrice))) : formatPrice(w.lastBestPrice),
         w.lastBestStore ?? pc.dim('—'),
         w.lastCheckedAt ? w.lastCheckedAt.slice(0, 16).replace('T', ' ') : pc.dim('never'),
-        w.ntfyTopic ?? pc.dim('—'),
+        String(tracked.filter((t) => t.queryKey === w.queryKey).length || pc.dim('—')),
+        w.ntfyTopic ? 'on' : pc.dim('—'),
       ];
     }),
     { border: pc.dim },

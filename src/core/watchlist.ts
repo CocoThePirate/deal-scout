@@ -4,6 +4,7 @@ import type { DealScoutDB, WatchItem } from '../db/database.js';
 import { VERDICT_LABEL } from '../matcher/score.js';
 import type { RankedListing, SearchResult } from '../types.js';
 import { formatPrice } from '../util/price.js';
+import { normalizeTrackedUrl } from '../util/url.js';
 import { sendNtfy, validateTopic, type NtfyMessage } from './notify.js';
 import type { DealScout, SearchOptions } from './scout.js';
 
@@ -126,16 +127,26 @@ export async function checkWatchlist(scout: DealScout, opts: CheckOptions = {}):
 
 export interface WatchFile {
   ntfyTopic?: string;
-  items: Array<{ query: string; target: number; condition?: 'new' | 'any'; ntfyTopic?: string }>;
+  items: Array<{ query: string; target: number; condition?: 'new' | 'any'; ntfyTopic?: string; urls?: string[] }>;
 }
 
 /** Load a `watchlist.json` (used by the GitHub Actions workflow) into the database. */
-export function syncWatchFile(db: DealScoutDB, path: string): { synced: number; ntfyTopic?: string } {
+export function syncWatchFile(db: DealScoutDB, path: string): { synced: number; urls: number; ntfyTopic?: string } {
   const parsed = JSON.parse(readFileSync(path, 'utf8')) as WatchFile;
   if (!parsed || !Array.isArray(parsed.items)) throw new Error(`${path}: expected { "items": [...] }`);
+  let urls = 0;
   for (const it of parsed.items) {
     if (!it.query || !(Number(it.target) > 0)) throw new Error(`${path}: every item needs "query" and a positive "target"`);
+    if (it.urls != null && !Array.isArray(it.urls)) throw new Error(`${path}: "urls" must be an array of product page URLs`);
     db.upsertWatch({ query: it.query, targetPrice: Number(it.target), condition: it.condition, ntfyTopic: it.ntfyTopic ?? null });
+    for (const u of it.urls ?? []) {
+      try {
+        db.addTrackedUrl(it.query, normalizeTrackedUrl(String(u)));
+        urls += 1;
+      } catch (err) {
+        throw new Error(`${path}: ${(err as Error).message}`);
+      }
+    }
   }
-  return { synced: parsed.items.length, ntfyTopic: parsed.ntfyTopic };
+  return { synced: parsed.items.length, urls, ntfyTopic: parsed.ntfyTopic };
 }

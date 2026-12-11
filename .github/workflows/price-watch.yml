@@ -3,6 +3,8 @@
 # Setup (fork → Settings → Secrets and variables → Actions):
 #   NTFY_TOPIC            (secret, recommended) ntfy.sh topic to push alerts to — pick something unguessable
 #   BESTBUY_API_KEY       (secret, optional)    free key from https://developer.bestbuy.com
+#   EBAY_CLIENT_ID        (secret, optional)    free eBay developer keyset (production App ID / Cert ID)
+#   EBAY_CLIENT_SECRET    (secret, optional)
 #   REDDIT_CLIENT_ID      (secret, optional)    Reddit "script" app for the official API
 #   REDDIT_CLIENT_SECRET  (secret, optional)
 # Then edit watchlist.json and enable the workflow on the Actions tab.
@@ -62,6 +64,8 @@ jobs:
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           BESTBUY_API_KEY: ${{ secrets.BESTBUY_API_KEY }}
+          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
+          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
           REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
           REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
           DRY_RUN: ${{ inputs.dry_run }}

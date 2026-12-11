@@ -10,7 +10,7 @@ Use it from the terminal, in a local web dashboard, or on a daily GitHub Actions
 notifications.
 
 <p align="center">
-  <img src="docs/dashboard.png" alt="deal-scout web dashboard comparing Sony WH-1000XM5 prices across eight stores, with a Great Deal verdict, promo code and per-store offer cards" width="100%">
+  <img src="docs/dashboard.png" alt="deal-scout web dashboard comparing Sony WH-1000XM5 prices across nine stores and a tracked product page, with a Great Deal verdict, promo code and per-store offer cards" width="100%">
 </p>
 <p align="center"><sub>The local dashboard (<code>deal-scout --demo ui</code>, bundled demo data) — and the same search in the terminal:</sub></p>
 
@@ -21,12 +21,15 @@ $ deal-scout search "Sony WH-1000XM5"
 │ #  │ Store        │ Product                                        │   Price │ Effective │    List │  Off │ Stock    │ Cond. │ Promo                    │
 ├────┼──────────────┼────────────────────────────────────────────────┼─────────┼───────────┼─────────┼──────┼──────────┼───────┼──────────────────────────┤
 │ ★  │ Newegg       │ Sony WH-1000XM5/B Wireless Industry Leading N… │ $299.99 │  $284.99* │ $399.99 │ -29% │ ?        │ —     │ SONYXM5DEAL              │
-│ 2  │ Micro Center │ Sony WH-1000XM5 Wireless Noise Canceling Head… │ $299.99 │  $299.99  │ $399.99 │ -25% │ In stock │ —     │ Clearance: limited quan… │
-│ 3  │ Amazon       │ Sony WH-1000XM5 The Best Wireless Noise Cance… │ $328.00 │  $308.00* │ $399.99 │ -23% │ ?        │ —     │ Limited time deal        │
-│ 4  │ Walmart      │ Sony WH-1000XM5 Wireless Noise Canceling Head… │ $318.00 │  $318.00  │ $399.99 │ -21% │ In stock │ —     │ Rollback                 │
+│ 2  │ eBay         │ Sony WH-1000XM5 Wireless Noise Canceling Head… │ $294.99 │  $294.99  │ $399.99 │ -26% │ In stock │ New   │ Seller audio_outlet_usa… │
+│ 3  │ Micro Center │ Sony WH-1000XM5 Wireless Noise Canceling Head… │ $299.99 │  $299.99  │ $399.99 │ -25% │ In stock │ —     │ Clearance: limited quan… │
+│ 4  │ Amazon       │ Sony WH-1000XM5 The Best Wireless Noise Cance… │ $328.00 │  $308.00* │ $399.99 │ -23% │ ?        │ —     │ Limited time deal        │
+│ …  │              │                                                │         │           │         │      │          │       │                          │
+│ 6  │ Target ⌖     │ Sony WH-1000XM5 Bluetooth Wireless Noise-Canc… │ $324.99 │  $324.99  │ $399.99 │ -19% │ In stock │ New   │ —                        │
 │ …  │              │                                                │         │           │         │      │          │       │                          │
 └────┴──────────────┴────────────────────────────────────────────────┴─────────┴───────────┴─────────┴──────┴──────────┴───────┴──────────────────────────┘
   * effective price after a coupon/promo code shown on the store page
+  ⌖ from a product page you track (deal-scout track list)
 
  GREAT DEAL  $284.99 at Newegg · score 100/100 · high confidence
   • 29% below MSRP ($399.99)
@@ -38,8 +41,9 @@ Promo codes
 
 17 listing(s) filtered out as accessories, other models or outliers (--show-filtered to list).
 
-Stores: ✓ Best Buy (5) · ✓ Amazon (5) · ✓ Target (3) · ✓ Walmart (4) · ✓ Newegg (4) · ✓ B&H Photo (3) · ✓ Micro Center (2) · ✓ REI (3)
+Stores: ✓ Best Buy (5) · ✓ eBay (4) · ✓ Amazon (5) · ✓ Target (3) · ✓ Walmart (4) · ✓ Newegg (4) · ✓ B&H Photo (3) · ✓ Micro Center (2) · ✓ REI (3)
 Deals:  ✓ Slickdeals (2) · ✓ Reddit (4)
+Pages:  ✓ Target page (1)
 ```
 
 <sub>Output from the offline demo (`deal-scout --demo search "Sony WH-1000XM5"`), which uses bundled fixture snapshots — prices are illustrative.</sub>
@@ -48,9 +52,13 @@ Deals:  ✓ Slickdeals (2) · ✓ Reddit (4)
 
 ## Features
 
-- **8 store adapters** — Best Buy (official Products API, with HTML fallback), Amazon, Target, Walmart, Newegg,
-  B&H Photo, Micro Center and REI — behind one small `StoreAdapter` interface. Extraction tries
-  **schema.org JSON-LD** first, then site-specific embedded JSON (e.g. `__NEXT_DATA__`), then CSS selectors.
+- **9 store adapters** — Best Buy (official Products API, with HTML fallback), **eBay (official Browse API)**,
+  Amazon, Target, Walmart, Newegg, B&H Photo, Micro Center and REI — behind one small `StoreAdapter` interface.
+  Extraction tries **schema.org JSON-LD** first, then site-specific embedded JSON (e.g. `__NEXT_DATA__`), then CSS
+  selectors.
+- **Tracked product pages** — pin the exact product URLs you care about (`deal-scout track add …`). Many stores
+  disallow automated *search* in robots.txt but allow *product* pages, so this keeps Walmart, Target, B&H and REI in
+  play without ignoring robots.txt — and a pinned page is never the wrong product.
 - **Normalised listings**: title, price, list/MSRP price (for a real % discount), stock, condition
   (new / open-box / refurbished / used), direct URL, promo badges, **on-page promo codes** and clip-coupon savings
   (so "Save $20 with coupon" lowers the *effective* price; "Save $70" that's already applied doesn't).
@@ -68,7 +76,7 @@ Deals:  ✓ Slickdeals (2) · ✓ Reddit (4)
   code appears — run it locally, on cron, or with the included **GitHub Actions workflow**.
 - **Local web dashboard** (`deal-scout ui`): live per-store progress, side-by-side store cards, one-click code
   copying, price-history charts and watchlist management. No build step, no CDN, strict CSP.
-- **206 offline tests** over saved HTML/JSON fixtures — fast and deterministic.
+- **243 offline tests** over saved HTML/JSON fixtures — fast and deterministic.
 
 ## Quick start
 
@@ -85,8 +93,10 @@ deal-scout search "Sony WH-1000XM5"          # live
 deal-scout ui                                # dashboard at http://localhost:3456
 ```
 
-> **Tip:** get a free [Best Buy API key](https://developer.bestbuy.com) and `export BESTBUY_API_KEY=…`.
-> Official APIs are far more reliable than scraping (see [Responsible use & reality check](#responsible-use--reality-check)).
+> **Tip:** get a free [Best Buy API key](https://developer.bestbuy.com) and an [eBay developer keyset](https://developer.ebay.com)
+> (`BESTBUY_API_KEY`, `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET`). Official APIs are far more reliable than scraping
+> (see [Responsible use & reality check](#responsible-use--reality-check)). For stores without an API, pin product
+> pages with `deal-scout track add` (see [Tracked product pages](#tracked-product-pages)).
 
 ## CLI
 
@@ -104,8 +114,10 @@ Global options
 
 | Command | What it does |
 | --- | --- |
-| `search <query>` | Compare prices everywhere. `--stores amazon,newegg`, `--condition any`, `--no-deals`, `--deep` (fetch product pages for missing MSRPs), `--show-filtered`, `--no-save`, `--json` |
-| `watch <query> --target <price>` | Add/update a watchlist item. `--ntfy <topic>`, `--condition any`, `--check` (search right away) |
+| `search <query>` | Compare prices everywhere. `--stores amazon,newegg`, `--condition any`, `--no-deals`, `--no-tracked`, `--deep` (fetch product pages for missing MSRPs), `--show-filtered`, `--no-save`, `--json` |
+| `watch <query> --target <price>` | Add/update a watchlist item. `--url <product page>` (repeatable), `--ntfy <topic>`, `--condition any`, `--check` (search right away) |
+| `track add "<query>" <url…>` | Pin exact product pages to a product; each is fetched right away to show its price (`--no-check` to skip) |
+| `track list [query]` / `track remove <id \| url>` | Show pinned pages with their last price/status, or unpin one |
 | `watchlist` | Show the watchlist (`--json`) |
 | `unwatch <id \| query>` | Remove an item |
 | `check-watchlist` | Search every item; notify on target hits and new promo codes. `--ntfy <topic>` (or `$NTFY_TOPIC`), `--file watchlist.json`, `--dry-run`, `--json` |
@@ -120,6 +132,30 @@ deal-scout watch "Sony WH-1000XM5" --target 279 --ntfy my-secret-deals-topic
 deal-scout check-watchlist --dry-run
 deal-scout history "Sony WH-1000XM5" --days 30
 ```
+
+### Tracked product pages
+
+Search pages are often off-limits (robots.txt) or behind bot protection, but product pages usually aren't. Pin the
+pages you care about once, and every `search` / `check-watchlist` for that product checks them too:
+
+```bash
+deal-scout track add "Sony WH-1000XM5" \
+  https://www.walmart.com/ip/Sony-WH-1000XM5-The-Best-Wireless-Noise-Canceling-Headphones-Black/386006068
+deal-scout watch "Sony WH-1000XM5" --target 279 --url https://www.example-shop.com/products/wh-1000xm5
+deal-scout track list
+```
+
+- Pinned pages are trusted: they skip the accessory/model filters (you chose them) and replace the same product if
+  it also shows up in search results. They're marked `⌖` in the CLI and "Tracked page" in the dashboard.
+- Prices are read from JSON-LD, embedded Next.js data, or Open Graph `product:price` tags — so pages from shops
+  without an adapter work too.
+- robots.txt and bot-wall detection still apply, and only public `http(s)` addresses are accepted (no `localhost`,
+  private IPs or embedded credentials).
+- In `watchlist.json`, add `"urls": [...]` to an item (the GitHub Actions workflow picks them up).
+
+What to expect (checked December 2026): Walmart product pages work; B&H's sit behind a Cloudflare challenge (reported
+as blocked); Target's server-rendered HTML contains no price at all (it's loaded by JavaScript), so Target pages
+report "no price in the page HTML".
 
 ### Push notifications (ntfy)
 
@@ -141,7 +177,8 @@ deal-scout --demo ui     # try it offline with fixture data + seeded history
 - **Search** — store chips update live over Server-Sent Events while each store responds; offers render as cards
   with stock/condition pills, promo badges, % off, and click-to-copy codes; plus a verdict banner, promo-code list,
   community deals and a "filtered out" drawer explaining every rejection.
-- **Watchlist** — add items with target price and ntfy topic, run "Check all now" (dry-run by default), remove.
+- **Watchlist** — add items with target price, ntfy topic and optional product page URLs; expand **Pages** on any
+  item to add/remove tracked pages and see each one's last price or status; "Check all now" (dry-run by default).
 - **History** — daily-best price chart (SVG, hover tooltips, target line), 90-day low/median, promo codes seen.
 - **Shareable links** — searches update the URL, so `http://localhost:3456/?q=Sony+WH-1000XM5` reruns that search
   (add `&condition=any` to include open-box/refurbished).
@@ -157,7 +194,7 @@ bind it to a public interface (`--host 0.0.0.0` prints a warning).
 
 1. Fork the repo and edit [`watchlist.json`](watchlist.json).
 2. In **Settings → Secrets and variables → Actions**, add `NTFY_TOPIC` (and optionally `BESTBUY_API_KEY`,
-   `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`).
+   `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET`, `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`).
 3. Enable workflows on the **Actions** tab (scheduled workflows are off by default on forks) and use
    **Run workflow** once to test (there's a dry-run toggle).
 
@@ -165,8 +202,8 @@ Price history persists between runs via `actions/cache`, and each run writes a s
 Keep your ntfy topic in the `NTFY_TOPIC` secret rather than in `watchlist.json`: anyone who knows a topic can
 read it, and on a public repo the files, Actions logs and caches are visible to others (the CLI never prints the
 topic, and API tokens are never written to the database).
-Note that GitHub's datacenter IPs are blocked by more retailers than a home connection — the Best Buy API key
-matters most here.
+Note that GitHub's datacenter IPs are blocked by more retailers than a home connection — the Best Buy and eBay API
+keys matter most here.
 
 ## Configuration
 
@@ -174,6 +211,7 @@ matters most here.
 | --- | --- |
 | `DEAL_SCOUT_DB` | Database path (default `~/.deal-scout/deal-scout.db`) |
 | `BESTBUY_API_KEY` | Use Best Buy's official Products API ([free key](https://developer.bestbuy.com)) |
+| `EBAY_CLIENT_ID` / `EBAY_CLIENT_SECRET` | Enable eBay via the official Browse API ([free keyset](https://developer.ebay.com)); Buy-It-Now only, sellers under 97% positive feedback skipped, shipping included in the price |
 | `REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` | Use Reddit's official OAuth API (create a "script" app) |
 | `DEAL_SCOUT_SUBREDDITS` | Subreddits to search, `+`-separated (default `buildapcsales+deals`) |
 | `NTFY_TOPIC` / `NTFY_SERVER` / `NTFY_TOKEN` | Default ntfy topic, server (default `https://ntfy.sh`) and token |
@@ -200,12 +238,12 @@ flowchart LR
 
 ```
 src/
-├── adapters/      StoreAdapter interface, defineHtmlAdapter(), JSON-LD parser, 8 stores
+├── adapters/      StoreAdapter interface, defineHtmlAdapter(), JSON-LD parser, 9 stores
 ├── deals/         Slickdeals + Reddit sources, promo-code / rebate / all-time-low extraction
 ├── matcher/       tokenizer, accessory detector, outlier filter, ranking, deal scoring
 ├── http/          HttpClient, robots.txt, throttle, cache, fixture fetch (tests/demo)
 ├── db/            node:sqlite / better-sqlite3 driver facade, schema + queries
-├── core/          DealScout orchestration, watchlist checks, ntfy, demo seeding
+├── core/          DealScout orchestration, tracked product pages, watchlist checks, ntfy, demo seeding
 ├── cli/           table renderer and terminal output
 ├── web/           dashboard server (JSON API + SSE + static files)
 └── cli.ts         entry point
@@ -265,8 +303,10 @@ Then register it in `src/adapters/index.ts` (`ALL_ADAPTERS`), save a trimmed sea
   B&H Photo and REI disallow their search pages, as do Slickdeals' RSS search and Reddit's public JSON. Those
   sources are skipped and reported with ⊘. `--ignore-robots` exists for cases where you have permission; using it
   is your responsibility.
-- **Official APIs are preferred.** Best Buy (Products API) and Reddit (OAuth) are used whenever credentials are set;
-  their terms of service govern that access.
+- **Official APIs are preferred.** Best Buy (Products API), eBay (Browse API) and Reddit (OAuth) are used whenever
+  credentials are set; their terms of service govern that access. API tokens are kept in memory only.
+- **Product pages instead of search.** Where a store disallows search but allows product pages, pin the pages with
+  `deal-scout track add` rather than reaching for `--ignore-robots`.
 - **Rate limits**: at most one request every ~2.5 s per host (plus jitter), a handful of retries with exponential
   backoff, and a 30-minute response cache. A search makes roughly one request per store.
 - **Bot protection is respected, never bypassed.** Many retailers (Cloudflare, Akamai, PerimeterX, Amazon's
