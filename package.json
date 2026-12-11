@@ -46,7 +46,9 @@
   "dependencies": {
     "cheerio": "^1.0.0",
     "commander": "^14.0.3",
-    "picocolors": "^1.1.1"
+    "impit": "^0.14.10",
+    "picocolors": "^1.1.1",
+    "tough-cookie": "^6.1.0"
   },
   "peerDependencies": {
     "better-sqlite3": ">=9"
