@@ -82,7 +82,7 @@ Pages:  ✓ Target page (1)
 
 ## Quick start
 
-Requires **Node.js 22.13+** (uses the built-in `node:sqlite`). Node 20.18+ also works if you add `better-sqlite3`.
+Requires **Node.js 22.13+** (the built-in `node:sqlite`; the CLI library, commander 15, also needs 22.12+).
 
 ```bash
 git clone https://github.com/CocoThePirate/deal-scout.git
