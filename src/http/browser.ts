@@ -46,7 +46,7 @@ function context(): Promise<any> {
       const dir = profileDir();
       mkdirSync(dir, { recursive: true });
       return chromium.launchPersistentContext(dir, {
-        headless: process.env.DEAL_SCOUT_BROWSER_HEADLESS === '1',
+        headless: !process.env.DEAL_SCOUT_BROWSER_HEADED,
         viewport: { width: 1366, height: 900 },
         locale: 'en-US',
         timezoneId: 'America/New_York',
