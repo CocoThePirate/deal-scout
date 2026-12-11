@@ -59,10 +59,10 @@
     }
   },
   "devDependencies": {
-    "@types/node": "^22.20.8",
+    "@types/node": "^26.6.11",
     "patchright": "^1.65.2",
     "tsx": "^4.19.2",
-    "typescript": "^5.7.2",
+    "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },
   "overrides": {
