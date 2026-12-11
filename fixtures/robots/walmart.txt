@@ -1,0 +1,4 @@
+# Excerpt modelled on www.walmart.com/robots.txt
+User-agent: *
+Disallow: /search
+Disallow: /cart

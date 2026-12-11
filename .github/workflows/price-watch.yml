@@ -1,0 +1,84 @@
+# Daily price checks on GitHub Actions — free for public repos.
+#
+# Setup (fork → Settings → Secrets and variables → Actions):
+#   NTFY_TOPIC            (secret, recommended) ntfy.sh topic to push alerts to — pick something unguessable
+#   BESTBUY_API_KEY       (secret, optional)    free key from https://developer.bestbuy.com
+#   REDDIT_CLIENT_ID      (secret, optional)    Reddit "script" app for the official API
+#   REDDIT_CLIENT_SECRET  (secret, optional)
+# Then edit watchlist.json and enable the workflow on the Actions tab.
+# Keep the ntfy topic in the secret (not in watchlist.json): anyone who knows a topic can read it,
+# and on public repos both the repo files and Actions logs are public.
+#
+# Price history is persisted between runs with actions/cache (a new cache entry per run,
+# restored from the most recent one), so verdicts get smarter over time.
+
+name: Price watch
+
+on:
+  schedule:
+    - cron: "17 14 * * *" # daily at 14:17 UTC (off the hour to avoid the top-of-hour rush)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Check prices without sending notifications"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: price-watch
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DEAL_SCOUT_DB: ${{ github.workspace }}/.deal-scout/deal-scout.db
+      NO_COLOR: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install & build
+        run: npm ci
+
+      - name: Restore price history
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .deal-scout
+          key: deal-scout-db-${{ github.run_id }}
+          restore-keys: deal-scout-db-
+
+      - name: Check watchlist
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          BESTBUY_API_KEY: ${{ secrets.BESTBUY_API_KEY }}
+          REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
+          REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args="--file watchlist.json"
+          if [ "$DRY_RUN" = "true" ]; then args="$args --dry-run"; fi
+          node dist/cli.js check-watchlist $args | tee check.txt
+          {
+            echo "## deal-scout price check"
+            echo '```'
+            cat check.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save price history
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .deal-scout
+          key: deal-scout-db-${{ github.run_id }}

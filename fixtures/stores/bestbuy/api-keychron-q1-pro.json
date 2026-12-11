@@ -1,0 +1,28 @@
+{
+  "from": 1,
+  "to": 2,
+  "total": 2,
+  "currentPage": 1,
+  "totalPages": 1,
+  "products": [
+    {
+      "sku": 6556121,
+      "name": "Keychron - Q1 Pro 75% Wireless Mechanical Keyboard with RGB Backlight, K Pro Red Switch - Carbon Black",
+      "salePrice": 199.99,
+      "regularPrice": 199.99,
+      "onlineAvailability": true,
+      "url": "https://api.bestbuy.com/click/-/6556121/pdp",
+      "condition": "New",
+      "customerReviewAverage": 4.7
+    },
+    {
+      "sku": 6556999,
+      "name": "Keychron - Q1 Max 75% Wireless Mechanical Keyboard - Shell White",
+      "salePrice": 219.99,
+      "regularPrice": 219.99,
+      "onlineAvailability": true,
+      "url": "https://api.bestbuy.com/click/-/6556999/pdp",
+      "condition": "New"
+    }
+  ]
+}

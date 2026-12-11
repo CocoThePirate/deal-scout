@@ -1,0 +1,76 @@
+{
+  "name": "deal-scout",
+  "version": "0.1.0",
+  "description": "Compare prices across reputable retailers, surface promo codes and community deals, and track price history — from your terminal or a local web dashboard.",
+  "type": "module",
+  "bin": {
+    "deal-scout": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "web",
+    "README.md",
+    "LICENSE",
+    "fixtures"
+  ],
+  "engines": {
+    "node": ">=20.18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsx src/cli.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepare": "npm run build"
+  },
+  "keywords": [
+    "price-tracker",
+    "deals",
+    "coupons",
+    "cli",
+    "price-history",
+    "json-ld",
+    "scraper",
+    "ntfy"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "cheerio": "^1.0.0",
+    "commander": "^14.0.3",
+    "picocolors": "^1.1.1"
+  },
+  "peerDependencies": {
+    "better-sqlite3": ">=9"
+  },
+  "peerDependenciesMeta": {
+    "better-sqlite3": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "css-what": "^8.1.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CocoThePirate/deal-scout.git"
+  },
+  "homepage": "https://github.com/CocoThePirate/deal-scout#readme",
+  "bugs": {
+    "url": "https://github.com/CocoThePirate/deal-scout/issues"
+  }
+}

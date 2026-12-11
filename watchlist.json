@@ -1,0 +1,7 @@
+{
+  "$comment": "Items checked by .github/workflows/price-watch.yml. Edit freely; 'condition' is 'new' (default) or 'any'.",
+  "items": [
+    { "query": "Sony WH-1000XM5", "target": 279 },
+    { "query": "Keychron Q1 Pro", "target": 165 }
+  ]
+}

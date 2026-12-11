@@ -1,0 +1,92 @@
+{
+  "kind": "Listing",
+  "data": {
+    "after": null,
+    "children": [
+      {
+        "kind": "t3",
+        "data": {
+          "subreddit": "deals",
+          "title": "[Headphones] Sony WH-1000XM5 - $308 with clip coupon ($328 - $20) at Amazon",
+          "selftext": "Clip the $20 coupon on the product page. Lowest price I've seen in a while.",
+          "link_flair_text": null,
+          "score": 120,
+          "created_utc": 1796841000,
+          "permalink": "/r/deals/comments/1h2x9a/headphones_sony_wh_1000xm5/",
+          "url": "https://www.amazon.com/dp/B09XS7JWHH",
+          "over_18": false
+        }
+      },
+      {
+        "kind": "t3",
+        "data": {
+          "subreddit": "deals",
+          "title": "[Headphones] Sony WH-1000XM5 $284.99 at Newegg w/ code SONYXM5DEAL - ATL",
+          "selftext": "",
+          "link_flair_text": null,
+          "score": 340,
+          "created_utc": 1796745900,
+          "permalink": "/r/deals/comments/1h1abc/headphones_sony_wh_1000xm5/",
+          "url": "https://www.newegg.com/p/N82E16826R270001",
+          "over_18": false
+        }
+      },
+      {
+        "kind": "t3",
+        "data": {
+          "subreddit": "deals",
+          "title": "[Headphones] Sony WH-1000XM5 $299 in-store at Micro Center",
+          "selftext": "",
+          "link_flair_text": "Expired",
+          "score": 45,
+          "created_utc": 1796299200,
+          "permalink": "/r/deals/comments/1gzexp/headphones_sony_wh_1000xm5/",
+          "url": "https://www.reddit.com/r/deals/comments/1gzexp/",
+          "over_18": false
+        }
+      },
+      {
+        "kind": "t3",
+        "data": {
+          "subreddit": "deals",
+          "title": "Sony WH-1000XM5 $279.99 after $50 mail-in rebate at Crutchfield",
+          "selftext": "Use code AUDIO10 at checkout for another 10% off accessories. $50 mail-in rebate from Sony, valid through 12/31.",
+          "link_flair_text": null,
+          "score": 60,
+          "created_utc": 1796115600,
+          "permalink": "/r/deals/comments/1gyreb/sony_wh_1000xm5_279_99_after/",
+          "url": "https://www.crutchfield.com/p_158WH1KXM5/Sony-WH-1000XM5-Black.html",
+          "over_18": false
+        }
+      },
+      {
+        "kind": "t3",
+        "data": {
+          "subreddit": "deals",
+          "title": "[Headphones] Sony WH-1000XM5 $248 Woot (refurb)",
+          "selftext": "Old post",
+          "link_flair_text": null,
+          "score": 10,
+          "created_utc": 1752580800,
+          "permalink": "/r/deals/comments/old123/headphones_sony_wh_1000xm5/",
+          "url": "https://www.reddit.com/r/deals/comments/old123/",
+          "over_18": false
+        }
+      },
+      {
+        "kind": "t3",
+        "data": {
+          "subreddit": "deals",
+          "title": "[Headphones] Bose QuietComfort Ultra $329",
+          "selftext": "",
+          "link_flair_text": null,
+          "score": 80,
+          "created_utc": 1796472000,
+          "permalink": "/r/deals/comments/bose1/headphones_bose_quietcomfort/",
+          "url": "https://www.reddit.com/r/deals/comments/bose1/",
+          "over_18": false
+        }
+      }
+    ]
+  }
+}

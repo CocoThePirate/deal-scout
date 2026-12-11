@@ -1,0 +1,36 @@
+{
+  "kind": "Listing",
+  "data": {
+    "after": null,
+    "children": [
+      {
+        "kind": "t3",
+        "data": {
+          "subreddit": "buildapcsales",
+          "title": "[Keyboard] Keychron Q1 Pro - $159 w/ code KEYCHRON20 (Keychron.com)",
+          "selftext": "Code KEYCHRON20 takes $40 off the barebones and fully assembled versions.",
+          "link_flair_text": null,
+          "score": 210,
+          "created_utc": 1796565600,
+          "permalink": "/r/buildapcsales/comments/kq1pro/keyboard_keychron_q1_pro/",
+          "url": "https://www.keychron.com/products/keychron-q1-pro-qmk-via-wireless-custom-mechanical-keyboard",
+          "over_18": false
+        }
+      },
+      {
+        "kind": "t3",
+        "data": {
+          "subreddit": "buildapcsales",
+          "title": "[Keyboard] Keychron Q1 Max - $189",
+          "selftext": "",
+          "link_flair_text": null,
+          "score": 90,
+          "created_utc": 1796392800,
+          "permalink": "/r/buildapcsales/comments/kq1max/keyboard_keychron_q1_max/",
+          "url": "https://www.reddit.com/r/buildapcsales/comments/kq1max/",
+          "over_18": false
+        }
+      }
+    ]
+  }
+}

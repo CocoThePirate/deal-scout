@@ -1,0 +1,64 @@
+{
+  "from": 1,
+  "to": 5,
+  "total": 5,
+  "currentPage": 1,
+  "totalPages": 1,
+  "products": [
+    {
+      "sku": 6505727,
+      "name": "Sony - WH-1000XM5 Wireless Noise-Canceling Over-the-Ear Headphones - Black",
+      "salePrice": 329.99,
+      "regularPrice": 399.99,
+      "onlineAvailability": true,
+      "url": "https://api.bestbuy.com/click/-/6505727/pdp",
+      "condition": "New",
+      "customerReviewAverage": 4.6,
+      "image": "https://pisces.bbystatic.com/image2/BestBuy_US/images/products/6505/6505727_sd.jpg",
+      "onSale": true,
+      "dollarSavings": 70,
+      "offers": [{ "type": "deal", "text": "Save $70" }]
+    },
+    {
+      "sku": 6505728,
+      "name": "Sony - WH-1000XM5 Wireless Noise-Canceling Over-the-Ear Headphones - Silver",
+      "salePrice": 329.99,
+      "regularPrice": 399.99,
+      "onlineAvailability": false,
+      "url": "https://api.bestbuy.com/click/-/6505728/pdp",
+      "condition": "New",
+      "customerReviewAverage": 4.6,
+      "onSale": true,
+      "dollarSavings": 70
+    },
+    {
+      "sku": 6539210,
+      "name": "Geek Squad Certified Refurbished WH-1000XM5 Wireless Noise-Canceling Headphones - Black",
+      "salePrice": 249.99,
+      "regularPrice": 399.99,
+      "onlineAvailability": true,
+      "url": "https://api.bestbuy.com/click/-/6539210/pdp",
+      "condition": "Refurbished",
+      "onSale": true
+    },
+    {
+      "sku": 6408356,
+      "name": "Sony - WH-1000XM4 Wireless Noise-Cancelling Over-the-Ear Headphones - Black",
+      "salePrice": 248.0,
+      "regularPrice": 349.99,
+      "onlineAvailability": true,
+      "url": "https://api.bestbuy.com/click/-/6408356/pdp",
+      "condition": "New",
+      "onSale": true
+    },
+    {
+      "sku": 6517770,
+      "name": "Insignia - Universal Headphone Stand - Black",
+      "salePrice": 19.99,
+      "regularPrice": 19.99,
+      "onlineAvailability": true,
+      "url": "https://api.bestbuy.com/click/-/6517770/pdp",
+      "condition": "New"
+    }
+  ]
+}

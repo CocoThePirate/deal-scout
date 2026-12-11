@@ -1,0 +1,5 @@
+# Excerpt modelled on www.amazon.com/robots.txt
+User-agent: *
+Disallow: /gp/cart
+Disallow: /gp/registry/search.html
+Disallow: /slp/s$

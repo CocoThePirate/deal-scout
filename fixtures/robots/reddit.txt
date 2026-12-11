@@ -1,0 +1,3 @@
+# Excerpt modelled on www.reddit.com/robots.txt
+User-agent: *
+Disallow: /

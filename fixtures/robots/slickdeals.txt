@@ -1,0 +1,5 @@
+# Excerpt modelled on slickdeals.net/robots.txt
+User-agent: *
+Disallow: /newsearch.php?*rss=*
+Disallow: /search*
+Allow: /?page=*
