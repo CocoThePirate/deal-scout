@@ -69,9 +69,11 @@ Pages:  ✓ Target page (1)
   filtering. Every rejected listing comes with a reason (`--show-filtered`).
 - **Verdicts**: **Great Deal / Fair Price / Inflated**, scored 0–100 against MSRP *and* stored price history
   (90-day low and median), with a confidence level and human-readable reasons.
-- **Polite HTTP**: per-host throttling with jitter, retries with exponential backoff (honours `Retry-After`),
-  SQLite response cache, **robots.txt enforcement on by default**, and bot-wall detection that stops immediately
-  and reports "blocked" — it never tries to solve captchas or evade protection.
+- **HTTP layer**: per-host throttling with jitter, retries with exponential backoff (honours `Retry-After`),
+  SQLite response cache, **robots.txt enforcement on by default**, and a two-tier transport for bot-walled pages:
+  requests carry a Chrome TLS/HTTP2 fingerprint ([impit](https://github.com/apify/impit)), and when a challenge page
+  comes back the request is retried once in a real Chromium ([Patchright](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright))
+  with a persistent profile. See [Bot-walled sites](#bot-walled-sites).
 - **Watchlist + push notifications** via [ntfy](https://ntfy.sh) when an item hits your target price or a new promo
   code appears — run it locally, on cron, or with the included **GitHub Actions workflow**.
 - **Local web dashboard** (`deal-scout ui`): live per-store progress, side-by-side store cards, one-click code
@@ -87,6 +89,7 @@ git clone https://github.com/CocoThePirate/deal-scout.git
 cd deal-scout
 npm install          # also builds dist/
 npm link             # puts `deal-scout` on your PATH (or use `npx deal-scout …` inside the repo)
+npx patchright install chromium   # optional: enables the browser tier for bot-walled pages (downloads Chromium)
 
 deal-scout --demo search "Sony WH-1000XM5"   # offline demo, no network
 deal-scout search "Sony WH-1000XM5"          # live
@@ -108,7 +111,8 @@ Global options
   --demo             offline demo: answer every request from bundled fixtures (uses a separate demo DB)
   --ignore-robots    do not enforce robots.txt (you are responsible for complying with site terms)
   --fresh            bypass the HTTP response cache (default TTL 30 min)
-  -v, --verbose      log requests / cache hits to stderr
+  --browser-headed   show the Chromium window used for bot-walled pages, so you can clear a challenge by hand
+  -v, --verbose      log requests, cache hits and browser-tier attempts to stderr
   --no-color
 ```
 
@@ -153,9 +157,38 @@ deal-scout track list
   private IPs or embedded credentials).
 - In `watchlist.json`, add `"urls": [...]` to an item (the GitHub Actions workflow picks them up).
 
-What to expect (checked December 2026): Walmart product pages work; B&H's sit behind a Cloudflare challenge (reported
-as blocked); Target's server-rendered HTML contains no price at all (it's loaded by JavaScript), so Target pages
-report "no price in the page HTML".
+What to expect (checked December 2026): Walmart product pages work; B&H's sit behind a Cloudflare challenge that
+the first tier can't pass, but the browser tier gets through after one `--browser-headed` run (see
+[Bot-walled sites](#bot-walled-sites)); Target's server-rendered HTML contains no price at all (it's loaded by
+JavaScript), so Target pages report "no price in the page HTML".
+
+### Bot-walled sites
+
+When a page comes back as a bot check (Cloudflare, Akamai, PerimeterX, captcha), the HTTP client works in two tiers:
+
+1. **Tier 1: Chrome-fingerprint fetch.** Every request is sent with [impit](https://github.com/apify/impit), which
+   reproduces Chrome 142's TLS and HTTP/2 handshake and supplies a matching User-Agent. A cookie jar keeps
+   challenge cookies (such as `cf_clearance`) for the rest of the run.
+2. **Tier 2: real Chromium.** If tier 1 gets a challenge page, the request is retried **once** in Chromium driven
+   by [Patchright](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright) (a Playwright fork patched to look less
+   automated). It waits for the challenge to finish (up to 25 s), copies the browser's cookies into the tier-1 jar,
+   and returns the page. Browser fetches are queued one at a time and run headless.
+
+Things to know:
+
+- **Escalation is automatic** whenever Patchright's Chromium is installed (`npx patchright install chromium`).
+  There's currently no flag or environment variable to turn it off. Without Chromium, tier 2 is skipped and the
+  page is reported as "blocked".
+- **Clearing a challenge by hand.** Some challenges need a person. Run once with `--browser-headed` (or
+  `DEAL_SCOUT_BROWSER_HEADED=1`), solve the challenge in the window that opens, and later headless runs reuse the
+  clearance stored in the persistent browser profile (`~/.deal-scout/browser-profile`, or
+  `DEAL_SCOUT_BROWSER_PROFILE`). Verified on B&H Photo product pages in December 2026.
+- **robots.txt is still checked first.** A disallowed URL never reaches either tier.
+- **Throttling still applies.** A browser attempt waits its turn in the same per-host throttle as any other request.
+- **Cost.** A browser attempt takes several seconds and has its own timeout (`DEAL_SCOUT_BROWSER_TIMEOUT_MS`, default
+  45 s). Pages it clears are cached like any other response (30 minutes by default).
+- **Not in GitHub Actions.** The workflow doesn't install Chromium, and a headed window isn't possible there, so
+  challenged pages are reported as "blocked" in CI.
 
 ### Push notifications (ntfy)
 
@@ -202,8 +235,8 @@ Price history persists between runs via `actions/cache`, and each run writes a s
 Keep your ntfy topic in the `NTFY_TOPIC` secret rather than in `watchlist.json`: anyone who knows a topic can
 read it, and on a public repo the files, Actions logs and caches are visible to others (the CLI never prints the
 topic, and API tokens are never written to the database).
-Note that GitHub's datacenter IPs are blocked by more retailers than a home connection — the Best Buy and eBay API
-keys matter most here.
+Note that GitHub's datacenter IPs are blocked by more retailers than a home connection, and the browser tier isn't
+available in the workflow — the Best Buy and eBay API keys matter most here.
 
 ## Configuration
 
@@ -215,8 +248,11 @@ keys matter most here.
 | `REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` | Use Reddit's official OAuth API (create a "script" app) |
 | `DEAL_SCOUT_SUBREDDITS` | Subreddits to search, `+`-separated (default `buildapcsales+deals`) |
 | `NTFY_TOPIC` / `NTFY_SERVER` / `NTFY_TOKEN` | Default ntfy topic, server (default `https://ntfy.sh`) and token |
-| `DEAL_SCOUT_USER_AGENT` | Send one fixed, self-identifying User-Agent instead of rotating browser UAs |
+| `DEAL_SCOUT_USER_AGENT` | Send this fixed User-Agent instead of the Chrome one impit supplies (it then no longer matches the impersonated TLS fingerprint) |
 | `DEAL_SCOUT_MIN_INTERVAL_MS` | Minimum gap between requests to the same host (default 2500 ms + jitter) |
+| `DEAL_SCOUT_BROWSER_HEADED` | `1` shows the Chromium window for bot-walled pages (same as `--browser-headed`) |
+| `DEAL_SCOUT_BROWSER_PROFILE` | Persistent Chromium profile directory (default `~/.deal-scout/browser-profile`) |
+| `DEAL_SCOUT_BROWSER_TIMEOUT_MS` | Timeout for one browser-tier page load (default 45000) |
 
 ## Architecture
 
@@ -231,7 +267,8 @@ flowchart LR
   Scout --> DB[(SQLite<br/>searches · snapshots<br/>watchlist · codes · cache)]
   Adapters[Store adapters<br/>JSON-LD → embedded JSON → selectors] --> HTTP
   Deals --> HTTP
-  HTTP[HttpClient<br/>robots.txt · throttle · retry/backoff<br/>cache · bot-wall detection] --> Web((Retailers & APIs))
+  HTTP[HttpClient<br/>robots.txt · throttle · retry/backoff · cache<br/>tier 1: Chrome-fingerprint fetch · impit] --> Web((Retailers & APIs))
+  HTTP -- challenge page --> Browser[Tier 2: Chromium · Patchright<br/>persistent profile] --> Web
   Watch[check-watchlist] --> Scout
   Watch --> Ntfy((ntfy.sh))
 ```
@@ -241,7 +278,7 @@ src/
 ├── adapters/      StoreAdapter interface, defineHtmlAdapter(), JSON-LD parser, 9 stores
 ├── deals/         Slickdeals + Reddit sources, promo-code / rebate / all-time-low extraction
 ├── matcher/       tokenizer, accessory detector, outlier filter, ranking, deal scoring
-├── http/          HttpClient, robots.txt, throttle, cache, fixture fetch (tests/demo)
+├── http/          HttpClient (impit tier + Patchright browser tier), robots.txt, throttle, cache, OAuth, fixture fetch
 ├── db/            node:sqlite / better-sqlite3 driver facade, schema + queries
 ├── core/          DealScout orchestration, tracked product pages, watchlist checks, ntfy, demo seeding
 ├── cli/           table renderer and terminal output
@@ -309,10 +346,13 @@ Then register it in `src/adapters/index.ts` (`ALL_ADAPTERS`), save a trimmed sea
   `deal-scout track add` rather than reaching for `--ignore-robots`.
 - **Rate limits**: at most one request every ~2.5 s per host (plus jitter), a handful of retries with exponential
   backoff, and a 30-minute response cache. A search makes roughly one request per store.
-- **Bot protection is respected, never bypassed.** Many retailers (Cloudflare, Akamai, PerimeterX, Amazon's
-  captcha) block automated clients — especially from cloud/CI IPs. deal-scout detects these pages, stops, and
-  shows "blocked". It does not solve captchas, use headless browsers, or rotate proxies. Expect live results to
-  vary by store, network and day; the per-store status line tells you exactly what happened.
+- **Bot walls.** Many retailers (Cloudflare, Akamai, PerimeterX, Amazon's captcha) block automated clients,
+  especially from cloud/CI IPs. deal-scout tries to get through them: it sends a Chrome TLS/HTTP2 fingerprint, and
+  on a challenge page it retries once in a headless Chromium (automatically, whenever Patchright's Chromium is
+  installed). It doesn't use captcha-solving services or proxies; `--browser-headed` lets you clear a challenge
+  yourself. If both tiers fail, the store is reported as "blocked". Getting past a site's bot protection may breach
+  its terms of service, so that's your call and your responsibility. Expect live results to vary by store, network
+  and day; the per-store status line tells you exactly what happened.
 - **Markup changes.** Retailers redesign often (Best Buy's search page is now client-rendered, for example).
   Adapters fail soft — one broken store never breaks a search — and fixtures make it quick to update selectors.
 - **Defensive parsing.** Scraped text is stripped of control characters before it reaches your terminal,
