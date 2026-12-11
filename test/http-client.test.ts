@@ -167,12 +167,13 @@ describe('robots.txt enforcement', () => {
 });
 
 describe('user agents, throttling, redaction', () => {
-  it('rotates user agents and respects a fixed one', async () => {
+    it('leaves user-agent to the TLS transport by default and respects a fixed one', async () => {
     const { impl, calls } = scriptedFetch({ 'shop.test': [{ body: 'x' }] });
     const { http } = client(impl, { cacheTtlMs: 0 });
     await http.get('https://shop.test/1');
     await http.get('https://shop.test/2');
-    expect(calls[0].headers['user-agent']).not.toBe(calls[1].headers['user-agent']);
+    expect(calls[0].headers['user-agent']).toBeUndefined();
+    expect(calls[1].headers['user-agent']).toBeUndefined();
 
     const fixed = scriptedFetch({ 'shop.test': [{ body: 'x' }] });
     const c2 = client(fixed.impl, { userAgent: 'deal-scout-test/1.0', cacheTtlMs: 0 }).http;
@@ -180,6 +181,7 @@ describe('user agents, throttling, redaction', () => {
     await c2.get('https://shop.test/2');
     expect(new Set(fixed.calls.map((c) => c.headers['user-agent']))).toEqual(new Set(['deal-scout-test/1.0']));
   });
+
 
   it('spaces requests to the same host but not across hosts', async () => {
     let now = 0;

@@ -73,9 +73,10 @@ describe('DealScout.search (offline, all adapters + deal sources)', () => {
     expect(r.best).toMatchObject({ store: 'amazon', condition: 'refurbished', effectivePrice: 219.99 });
   });
 
-  it('reports robots.txt refusals and bot walls per store without failing the search', async () => {
+    it('reports robots.txt refusals and bot walls per store without failing the search', async () => {
     const { http, requests } = fixtureHttp({
       respectRobots: true,
+      escalate: false,
       routes: [
         { match: 'www\\.walmart\\.com/robots\\.txt', file: 'robots/walmart.txt' },
         { match: 'www\\.amazon\\.com/robots\\.txt', file: 'robots/amazon.txt' },
@@ -83,6 +84,7 @@ describe('DealScout.search (offline, all adapters + deal sources)', () => {
         { match: 'newegg\\.com/p/pl', file: 'blocks/cloudflare.html', status: 403 },
       ],
     });
+
     const { scout } = makeScout({ http });
     const r = await scout.search(Q, { deals: false });
     const status = Object.fromEntries(r.stores.map((s) => [s.id, `${s.status}${s.message ? `: ${s.message}` : ''}`]));
