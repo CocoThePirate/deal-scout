@@ -59,9 +59,9 @@
     }
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
-    "patchright": "^1.65.2",
-    "tsx": "^4.19.2",
+    "@types/node": "^26.6.12",
+    "patchright": "^1.66.0",
+    "tsx": "^4.23.16",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },
