@@ -48,7 +48,7 @@
     "commander": "^15.1.0",
     "impit": "^0.14.10",
     "picocolors": "^1.1.1",
-    "tough-cookie": "^6.1.0"
+    "tough-cookie": "^6.1.1"
   },
   "peerDependencies": {
     "better-sqlite3": ">=9"
