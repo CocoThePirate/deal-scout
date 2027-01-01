@@ -46,7 +46,7 @@
   "dependencies": {
     "cheerio": "^1.0.0",
     "commander": "^15.1.0",
-    "impit": "^0.14.10",
+    "impit": "^0.14.12",
     "picocolors": "^1.1.1",
     "tough-cookie": "^6.1.0"
   },
